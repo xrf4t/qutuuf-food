@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>পণ্যের বিবরণ — karonbazar.com</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="kbHeaderHost"></div>
+
+  <main class="container" style="padding-bottom:40px;">
+    <nav class="kb-breadcrumb" id="kbDetailBreadcrumb">
+      <a href="index.html">হোম</a> <span>/</span> <a href="shop.html">শপ</a>
+    </nav>
+
+    <div id="kbProductDetailHost"></div>
+
+    <section class="kb-section" style="margin-top:24px;">
+      <div class="kb-section-bar">
+        <h2>সম্পর্কিত পণ্যসমূহ</h2>
+        <a href="shop.html" class="kb-section-bar-btn">সকল পণ্য</a>
+      </div>
+      <div class="kb-product-grid" id="kbRelatedGrid"></div>
+    </section>
+  </main>
+
+  <div id="kbFooterHost"></div>
+
+  <script src="assets/js/products-data.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const id = Number(params.get('id')) || window.KB.getProducts()[0]?.id;
+      const product = window.KB.getProductById(id) || window.KB.getProducts()[0];
+      const host = document.getElementById('kbProductDetailHost');
+
+      if (!product) {
+        host.innerHTML = `<div class="kb-sidebar-card">পণ্যটি পাওয়া যায়নি। <a href="shop.html" style="color:var(--kb-green);font-weight:700;">শপে ফিরে যান</a></div>`;
+        return;
+      }
+
+      document.title = `${product.name} — karonbazar.com`;
+      const catSlug = (product.category_slugs && product.category_slugs[0]) || '';
+      const catName = (product.categories && product.categories[0]) || 'পণ্য';
+      document.getElementById('kbDetailBreadcrumb').innerHTML = `
+        <a href="index.html">হোম</a> <span>/</span>
+        <a href="shop.html?category=${catSlug}">${catName}</a> <span>/</span>
+        <strong>${window.KB.escapeHtml(product.name)}</strong>
+      `;
+
+      const images = (product.images && product.images.length ? product.images : [product.thumbnail]);
+      let qty = 1;
+
+      const oldPriceHtml = product.on_sale && product.regular_price > product.price
+        ? `<span class="kb-price-old" style="font-size:18px;">${window.KB.formatTaka(product.regular_price)}</span>
+           <span class="kb-sale-badge" style="position:static;">-${product.discount_percent}% ছাড়</span>`
+        : '';
+
+      const waText = encodeURIComponent(`হ্যালো karonbazar.com, আমি "${product.name}" (মূল্য: ৳${product.price}) অর্ডার করতে চাই।`);
+
+      host.innerHTML = `
+        <div class="kb-detail-grid">
+          <div>
+            <div style="border:1px solid var(--kb-border);border-radius:12px;background:#fafafa;padding:16px;text-align:center;">
+              <img id="kbMainImg" src="${images[0]}" alt="${window.KB.escapeHtml(product.name)}" style="max-height:380px;margin:0 auto;object-fit:contain;">
+            </div>
+            ${images.length > 1 ? `
+              <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+                ${images.map((src, i) => `
+                  <button type="button" onclick="document.getElementById('kbMainImg').src='${src}'" style="border:2px solid ${i === 0 ? 'var(--kb-green)' : 'var(--kb-border)'};border-radius:8px;padding:4px;background:#fff;cursor:pointer;">
+                    <img src="${src}" alt="" style="width:60px;height:60px;object-fit:contain;">
+                  </button>`).join('')}
+              </div>` : ''}
+          </div>
+
+          <div>
+            <span style="display:inline-block;background:var(--kb-green-soft);color:var(--kb-green);font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px;margin-bottom:10px;">
+              ${catName} • স্টকে আছে
+            </span>
+            <h1 style="margin:0 0 10px;font-size:28px;font-weight:800;color:var(--kb-green-deep);line-height:1.25;">${window.KB.escapeHtml(product.name)}</h1>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+              <span style="font-size:26px;font-weight:800;color:var(--kb-green);">${window.KB.formatTaka(product.price)}</span>
+              ${oldPriceHtml}
+            </div>
+            <p style="margin:0 0 16px;color:var(--kb-muted);font-size:15.5px;">${window.KB.escapeHtml(product.short_description || '')}</p>
+
+            <div style="background:var(--kb-green-soft);border:1px dashed var(--kb-green);padding:10px 14px;border-radius:10px;font-size:14px;font-weight:700;color:var(--kb-green-deep);margin-bottom:18px;">
+              🚚 ৳ ১,৫০০ বা তার বেশি অর্ডারে সারা দেশে ফ্রি ডেলিভারি!
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+              <div class="kb-qty-control" style="height:44px;">
+                <button type="button" id="kbDetailMinus" style="width:38px;height:44px;font-size:18px;">−</button>
+                <span id="kbDetailQty" style="min-width:40px;font-size:16px;">1</span>
+                <button type="button" id="kbDetailPlus" style="width:38px;height:44px;font-size:18px;">+</button>
+              </div>
+              <button type="button" id="kbDetailAddCart" class="kb-btn-cart" style="flex:1;min-width:160px;height:44px;font-size:15px;">+ কার্টে রাখুন</button>
+              <button type="button" id="kbDetailBuyNow" class="kb-btn-order" style="flex:1;min-width:160px;height:44px;font-size:15px;">অর্ডার করুন (COD)</button>
+            </div>
+
+            <a href="https://wa.me/${window.KB.CONFIG.whatsapp}?text=${waText}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;background:#25D366;color:#fff;font-weight:800;padding:11px 16px;border-radius:8px;margin-bottom:16px;">
+              💬 হোয়াটসঅ্যাপে অর্ডার করুন
+            </a>
+
+            <div style="background:#fff9eb;border:1px solid #f7df9c;border-radius:10px;padding:12px 14px;font-size:13.5px;font-weight:700;color:#7a5600;">
+              🛡️ ১০০% মানি-ব্যাক গ্যারান্টি! পণ্যের মান নিয়ে অসন্তুষ্ট হলে সহজ রিটার্ন সুবিধা।
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="kb-tab-nav">
+          <button type="button" class="kb-tab-btn active" data-tab="desc">বিস্তারিত বিবরণ</button>
+          <button type="button" class="kb-tab-btn" data-tab="delivery">ডেলিভারি তথ্য</button>
+          <button type="button" class="kb-tab-btn" data-tab="reviews">কাস্টমার রিভিউ (<span id="kbRevCount">0</span>)</button>
+        </div>
+
+        <div style="background:#fff;border:1px solid var(--kb-border);border-top:none;border-radius:0 0 12px 12px;padding:20px;">
+          <div id="tab-desc" class="kb-tab-panel" style="white-space:pre-line;font-size:15px;line-height:1.7;">${window.KB.escapeHtml(product.description || product.short_description)}</div>
+          <div id="tab-delivery" class="kb-tab-panel" style="display:none;font-size:15px;line-height:1.8;">
+            <strong>ঢাকার ভিতরে:</strong> ২৪-৪৮ ঘণ্টার মধ্যে হোম ডেলিভারি (চার্জ ৳৮০)।<br>
+            <strong>ঢাকার বাইরে:</strong> ২-৪ কর্মদিবসের মধ্যে হোম ডেলিভারি (চার্জ ৳১৫০)।<br>
+            <strong>ফ্রি ডেলিভারি:</strong> ৳১,৫০০+ অর্ডারে সম্পূর্ণ ফ্রি ডেলিভারি।<br>
+            <strong>পেমেন্ট:</strong> পণ্য হাতে পেয়ে ক্যাশ অন ডেলিভারি অথবা bKash/Nagad/কার্ড।
+          </div>
+          <div id="tab-reviews" class="kb-tab-panel" style="display:none;">
+            <div id="kbReviewsList" style="margin-bottom:18px;"></div>
+            <form id="kbReviewForm" style="max-width:480px;">
+              <h4 style="margin:0 0 10px;">আপনার রিভিউ লিখুন</h4>
+              <div class="kb-form-group"><input type="text" id="kbRevName" class="kb-input" placeholder="আপনার নাম" required></div>
+              <div class="kb-form-group"><textarea id="kbRevText" class="kb-input" rows="3" placeholder="পণ্যটি সম্পর্কে আপনার মতামত..." required></textarea></div>
+              <button type="submit" class="kb-btn-cart" style="width:auto;padding:9px 20px;">রিভিউ জমা দিন</button>
+            </form>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('kbDetailMinus').onclick = () => {
+        if (qty > 1) {
+          qty--;
+          document.getElementById('kbDetailQty').textContent = qty;
+        }
+      };
+      document.getElementById('kbDetailPlus').onclick = () => {
+        qty++;
+        document.getElementById('kbDetailQty').textContent = qty;
+      };
+      document.getElementById('kbDetailAddCart').onclick = () => window.KB.addToCart(product.id, qty);
+      document.getElementById('kbDetailBuyNow').onclick = () => window.KB.openQuickOrder(product.id, qty);
+
+      document.querySelectorAll('.kb-tab-btn').forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll('.kb-tab-btn').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.kb-tab-panel').forEach((p) => (p.style.display = 'none'));
+          btn.classList.add('active');
+          document.getElementById('tab-' + btn.dataset.tab).style.display = 'block';
+        };
+      });
+
+      function loadReviews() {
+        const all = JSON.parse(localStorage.getItem(window.KB.CONFIG.reviewsKey) || '{}');
+        const list = all[product.id] || [];
+        document.getElementById('kbRevCount').textContent = list.length;
+        document.getElementById('kbReviewsList').innerHTML = list.length
+          ? list.map((r) => `<div style="padding:10px 12px;background:var(--kb-green-soft);border-radius:8px;margin-bottom:8px;"><strong>${window.KB.escapeHtml(r.name)}</strong> <small style="color:var(--kb-muted);">(${r.date})</small><p style="margin:4px 0 0;">${window.KB.escapeHtml(r.text)}</p></div>`).join('')
+          : `<p style="color:var(--kb-muted);">এখনও কোনো রিভিউ নেই। প্রথম রিভিউটি আপনিই দিন!</p>`;
+      }
+      loadReviews();
+
+      document.getElementById('kbReviewForm').onsubmit = (e) => {
+        e.preventDefault();
+        const all = JSON.parse(localStorage.getItem(window.KB.CONFIG.reviewsKey) || '{}');
+        all[product.id] = all[product.id] || [];
+        all[product.id].unshift({
+          name: document.getElementById('kbRevName').value.trim(),
+          text: document.getElementById('kbRevText').value.trim(),
+          date: new Date().toLocaleDateString('bn-BD')
+        });
+        localStorage.setItem(window.KB.CONFIG.reviewsKey, JSON.stringify(all));
+        e.target.reset();
+        loadReviews();
+        window.KB.showToast('আপনার রিভিউ যুক্ত হয়েছে!');
+      };
+
+      const related = window.KB.getProducts()
+        .filter((p) => p.id !== product.id && (p.category_slugs || []).includes(catSlug))
+        .slice(0, 4);
+      document.getElementById('kbRelatedGrid').innerHTML = related.map(window.KB.renderProductCard).join('');
+    });
+  </script>
+</body>
+</html>

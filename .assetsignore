@@ -1,0 +1,8 @@
+backend
+server.py
+worker.js
+wrangler.jsonc
+.git
+.gitignore
+.wrangler
+node_modules

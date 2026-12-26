@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "karonbazar-com",
+  "main": "worker.js",
+  "compatibility_date": "2026-04-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "karonbazar-db",
+      "database_id": "5861ee55-9770-4773-a137-990b5a0300bf"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}

@@ -1,0 +1,380 @@
+/* =========================================================
+   karonbazar.com — Modern E-Commerce Admin Panel Styles
+   Inspired by TailAdmin, Shadcn Admin & 6amMart Grocery UI
+   ========================================================= */
+:root {
+  --ad-bg: #F8FAFC;
+  --ad-card: #FFFFFF;
+  --ad-border: #E2E8F0;
+  --ad-sidebar: #431407;
+  --ad-sidebar-hover: rgba(255, 255, 255, 0.1);
+  --ad-primary: #C2410C;
+  --ad-primary-dark: #9A3412;
+  --ad-accent: #1E3A8A;
+  --ad-text: #0F172A;
+  --ad-muted: #64748B;
+  --ad-success: #15803D;
+  --ad-success-bg: #DCFCE7;
+  --ad-warn: #B45309;
+  --ad-warn-bg: #FEF3C7;
+  --ad-info: #1D4ED8;
+  --ad-info-bg: #DBEAFE;
+  --ad-danger: #B91C1C;
+  --ad-danger-bg: #FEE2E2;
+  --ad-font: 'Anek Bangla', 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--ad-font);
+  background: var(--ad-bg);
+  color: var(--ad-text);
+  line-height: 1.5;
+}
+
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font-family: inherit; }
+
+/* Login Screen */
+.ad-login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #431407 0%, #C2410C 60%, #FDBA74 100%);
+  padding: 20px;
+}
+
+.ad-login-card {
+  width: 100%;
+  max-width: 410px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 32px 28px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+/* Shell Layout */
+.ad-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.ad-sidebar {
+  width: 252px;
+  background: var(--ad-sidebar);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 40;
+}
+
+.ad-brand {
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ad-brand-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #EA580C, #FDBA74);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: #431407;
+}
+
+.ad-nav {
+  padding: 14px 12px;
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.ad-nav-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: rgba(255, 255, 255, 0.5);
+  padding: 10px 10px 4px;
+  font-weight: 700;
+}
+
+.ad-nav-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, color 0.15s;
+}
+
+.ad-nav-btn:hover { background: var(--ad-sidebar-hover); color: #fff; }
+.ad-nav-btn.active { background: var(--ad-primary); color: #fff; }
+
+.ad-pill-count {
+  background: #FACC15;
+  color: #431407;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.ad-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ad-topbar {
+  height: 64px;
+  background: #fff;
+  border-bottom: 1px solid var(--ad-border);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.ad-content {
+  padding: 24px;
+  max-width: 1360px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* KPI Cards */
+.ad-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.ad-kpi-card {
+  background: var(--ad-card);
+  border: 1px solid var(--ad-border);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+
+.ad-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.ad-kpi-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #FFF7ED;
+  color: var(--ad-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+}
+
+.ad-kpi-val {
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ad-kpi-label {
+  font-size: 13.5px;
+  color: var(--ad-muted);
+  font-weight: 600;
+}
+
+/* 6amMart Order Lifecycle Strip */
+.ad-status-strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.ad-status-tile {
+  background: #fff;
+  border: 1px solid var(--ad-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ad-status-tile span { font-size: 12.5px; font-weight: 700; color: var(--ad-muted); }
+.ad-status-tile strong { font-size: 18px; font-weight: 800; }
+
+/* Panels & Charts */
+.ad-grid-2 {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.ad-panel {
+  background: var(--ad-card);
+  border: 1px solid var(--ad-border);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.ad-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.ad-panel-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* Tables */
+.ad-table-wrap { overflow-x: auto; }
+
+.ad-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.ad-table th {
+  text-align: left;
+  padding: 11px 12px;
+  background: #F8FAFC;
+  border-bottom: 1px solid var(--ad-border);
+  color: var(--ad-muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ad-table td {
+  padding: 12px;
+  border-bottom: 1px solid #F1F5F9;
+  vertical-align: middle;
+}
+
+.ad-table tr:hover td { background: #FFFBF7; }
+
+/* Badges & Buttons */
+.ad-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ad-badge--Pending { background: var(--ad-warn-bg); color: var(--ad-warn); }
+.ad-badge--Packaging { background: #E0E7FF; color: #3730A3; }
+.ad-badge--Shipped { background: var(--ad-info-bg); color: var(--ad-info); }
+.ad-badge--Delivered, .ad-badge--Paid, .ad-badge--InStock { background: var(--ad-success-bg); color: var(--ad-success); }
+.ad-badge--Cancelled, .ad-badge--Unpaid, .ad-badge--OutOfStock { background: var(--ad-danger-bg); color: var(--ad-danger); }
+
+.ad-btn {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ad-btn--primary { background: var(--ad-primary); color: #fff; }
+.ad-btn--primary:hover { background: var(--ad-primary-dark); }
+.ad-btn--accent { background: var(--ad-accent); color: #fff; }
+.ad-btn--ghost { background: #F1F5F9; color: var(--ad-text); }
+.ad-btn--danger { background: var(--ad-danger-bg); color: var(--ad-danger); }
+
+.ad-input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+}
+
+.ad-input:focus {
+  border-color: var(--ad-primary);
+  box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.12);
+}
+
+/* Modal */
+.ad-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.ad-modal-backdrop.open { display: flex; }
+
+.ad-modal-box {
+  background: #fff;
+  width: 100%;
+  max-width: 540px;
+  border-radius: 16px;
+  padding: 22px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
+}
+
+@media (max-width: 1100px) {
+  .ad-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .ad-status-strip { grid-template-columns: repeat(3, 1fr); }
+  .ad-grid-2 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  .ad-sidebar { display: none; }
+  .ad-status-strip { grid-template-columns: repeat(2, 1fr); }
+}

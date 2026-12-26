@@ -1,0 +1,505 @@
+/**
+ * karonbazar.com — Admin Panel Frontend Controller
+ */
+(function () {
+  'use strict';
+
+  const TOKEN_KEY = 'kb_admin_token';
+  let currentTab = 'dashboard';
+
+  const CATEGORIES = [
+    { slug: 'honey', name: 'মধু' },
+    { slug: 'wellness', name: 'সুস্থতা' },
+    { slug: 'spices', name: 'মসলা' },
+    { slug: 'herbs', name: 'ভেষজ' },
+    { slug: 'nuts', name: 'বাদাম' },
+    { slug: 'oil', name: 'তেল' },
+    { slug: 'ghee', name: 'ঘি' },
+    { slug: 'dates', name: 'খেজুর' }
+  ];
+
+  function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
+  function setToken(t) { localStorage.setItem(TOKEN_KEY, t); }
+  function clearToken() { localStorage.removeItem(TOKEN_KEY); }
+
+  function fmt(n) { return '৳ ' + Number(n || 0).toLocaleString('en-US'); }
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  async function api(url, opts = {}) {
+    const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+    const token = getToken();
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const res = await fetch(url, { ...opts, headers });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      clearToken();
+      showLogin();
+      throw new Error('Unauthorized');
+    }
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  }
+
+  function showLogin() {
+    document.getElementById('adLoginView').style.display = 'flex';
+    document.getElementById('adShell').style.display = 'none';
+  }
+
+  function showShell(user) {
+    document.getElementById('adLoginView').style.display = 'none';
+    document.getElementById('adShell').style.display = 'flex';
+    if (user) document.getElementById('adAdminName').textContent = user.full_name || user.username;
+    loadTab(currentTab);
+  }
+
+  function openModal(html) {
+    document.getElementById('adModalBox').innerHTML = html;
+    document.getElementById('adModalBackdrop').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('adModalBackdrop').classList.remove('open');
+  }
+
+  document.getElementById('adModalBackdrop').addEventListener('click', (e) => {
+    if (e.target.id === 'adModalBackdrop') closeModal();
+  });
+
+  // ---------- Tab Router ----------
+  async function loadTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.ad-nav-btn[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    const titles = {
+      dashboard: 'ড্যাশবোর্ড ওভারভিউ',
+      orders: 'অর্ডার ম্যানেজমেন্ট',
+      products: 'পণ্য ও ইনভেন্টরি ম্যানেজমেন্ট',
+      customers: 'কাস্টমার তালিকা',
+      settings: 'স্টোর সেটিংস'
+    };
+    document.getElementById('adPageTitle').textContent = titles[tab] || 'অ্যাডমিন';
+
+    if (tab === 'dashboard') await renderDashboard();
+    else if (tab === 'orders') await renderOrders();
+    else if (tab === 'products') await renderProducts();
+    else if (tab === 'customers') await renderCustomers();
+    else if (tab === 'settings') await renderSettings();
+  }
+
+  // ---------- 1. Dashboard ----------
+  async function renderDashboard() {
+    const data = await api('/api/admin/dashboard');
+    const k = data.kpis;
+    const sb = data.status_breakdown;
+    document.getElementById('navPendingBadge').textContent = sb.Pending || 0;
+
+    const maxCat = Math.max(1, ...Object.values(data.category_counts));
+    const catBars = Object.entries(data.category_counts)
+      .map(([name, cnt]) => {
+        const pct = Math.round((cnt / maxCat) * 100);
+        return `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:4px;">
+              <span>${esc(name)}</span><span>${cnt}টি পণ্য</span>
+            </div>
+            <div style="height:8px;background:#F1F5F9;border-radius:999px;overflow:hidden;">
+              <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#C2410C,#FB923C);"></div>
+            </div>
+          </div>`;
+      })
+      .join('');
+
+    document.getElementById('adMainContent').innerHTML = `
+      <div class="ad-kpi-grid">
+        <div class="ad-kpi-card">
+          <div class="ad-kpi-top"><span class="ad-kpi-icon">💰</span><span class="ad-badge ad-badge--Delivered">+১২.৫%</span></div>
+          <div class="ad-kpi-val">${fmt(k.total_revenue)}</div>
+          <div class="ad-kpi-label">মোট বিক্রি (Revenue)</div>
+        </div>
+        <div class="ad-kpi-card">
+          <div class="ad-kpi-top"><span class="ad-kpi-icon">📦</span><span class="ad-badge ad-badge--Shipped">${sb.Pending} নতুন</span></div>
+          <div class="ad-kpi-val">${k.total_orders}</div>
+          <div class="ad-kpi-label">মোট অর্ডার</div>
+        </div>
+        <div class="ad-kpi-card">
+          <div class="ad-kpi-top"><span class="ad-kpi-icon">🛒</span><span class="ad-badge ad-badge--Pending">${k.out_of_stock} স্টক আউট</span></div>
+          <div class="ad-kpi-val">${k.total_products}</div>
+          <div class="ad-kpi-label">মোট পণ্য</div>
+        </div>
+        <div class="ad-kpi-card">
+          <div class="ad-kpi-top"><span class="ad-kpi-icon">👥</span><span class="ad-badge ad-badge--Delivered">Active</span></div>
+          <div class="ad-kpi-val">${k.total_customers}</div>
+          <div class="ad-kpi-label">মোট কাস্টমার</div>
+        </div>
+      </div>
+
+      <!-- 6amMart Style Order Lifecycle Strip -->
+      <div class="ad-status-strip">
+        <div class="ad-status-tile"><span>Pending</span><strong style="color:var(--ad-warn);">${sb.Pending}</strong></div>
+        <div class="ad-status-tile"><span>Packaging</span><strong style="color:#3730A3;">${sb.Packaging}</strong></div>
+        <div class="ad-status-tile"><span>Shipped</span><strong style="color:var(--ad-info);">${sb.Shipped}</strong></div>
+        <div class="ad-status-tile"><span>Delivered</span><strong style="color:var(--ad-success);">${sb.Delivered}</strong></div>
+        <div class="ad-status-tile"><span>Cancelled</span><strong style="color:var(--ad-danger);">${sb.Cancelled}</strong></div>
+        <div class="ad-status-tile"><span>Unpaid COD</span><strong style="color:var(--ad-primary);">${k.unpaid_orders}</strong></div>
+      </div>
+
+      <div class="ad-grid-2">
+        <div class="ad-panel" style="margin-bottom:0;">
+          <div class="ad-panel-head"><h2>ক্যাটাগরি অনুযায়ী পণ্য</h2></div>
+          ${catBars}
+        </div>
+        <div class="ad-panel" style="margin-bottom:0;">
+          <div class="ad-panel-head"><h2>সর্বাধিক বিক্রিত পণ্য</h2></div>
+          ${data.top_products.length ? data.top_products.map((tp) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #F1F5F9;">
+              <div>
+                <div style="font-weight:700;font-size:13.5px;">${esc(tp.name)}</div>
+                <div style="font-size:12px;color:var(--ad-muted);">${tp.qty}টি বিক্রি</div>
+              </div>
+              <strong style="color:var(--ad-primary);">${fmt(tp.revenue)}</strong>
+            </div>`).join('') : '<p style="color:var(--ad-muted);">তথ্য নেই</p>'}
+        </div>
+      </div>
+
+      <div class="ad-panel" style="margin-top:20px;">
+        <div class="ad-panel-head">
+          <h2>সাম্প্রতিক অর্ডারসমূহ</h2>
+          <button type="button" class="ad-btn ad-btn--primary" onclick="window.KB_ADMIN.loadTab('orders')">সকল অর্ডার দেখুন</button>
+        </div>
+        <div class="ad-table-wrap">
+          <table class="ad-table">
+            <thead>
+              <tr><th>অর্ডার আইডি</th><th>কাস্টমার</th><th>ফোন</th><th>মোট</th><th>পেমেন্ট</th><th>স্ট্যাটাস</th></tr>
+            </thead>
+            <tbody>
+              ${data.recent_orders.map((o) => `
+                <tr>
+                  <td><strong>${esc(o.order_code)}</strong></td>
+                  <td>${esc(o.customer_name)}</td>
+                  <td>${esc(o.phone)}</td>
+                  <td><strong>${fmt(o.total)}</strong></td>
+                  <td><span class="ad-badge ad-badge--${o.payment_status}">${o.payment_status}</span></td>
+                  <td><span class="ad-badge ad-badge--${o.status}">${o.status}</span></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---------- 2. Orders ----------
+  async function renderOrders(statusFilter = 'all', search = '') {
+    const data = await api(`/api/admin/orders?status=${encodeURIComponent(statusFilter)}&search=${encodeURIComponent(search)}`);
+    const orders = data.orders;
+
+    document.getElementById('adMainContent').innerHTML = `
+      <div class="ad-panel">
+        <div class="ad-panel-head">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${['all', 'Pending', 'Packaging', 'Shipped', 'Delivered', 'Cancelled'].map((st) => `
+              <button type="button" class="ad-btn ${statusFilter === st ? 'ad-btn--primary' : 'ad-btn--ghost'}" onclick="window.KB_ADMIN.filterOrders('${st}')">
+                ${st === 'all' ? 'সকল' : st}
+              </button>`).join('')}
+          </div>
+          <input type="text" id="adOrderSearch" class="ad-input" style="max-width:260px;" placeholder="আইডি, নাম বা ফোন দিয়ে খুঁজুন..." value="${esc(search)}">
+        </div>
+
+        <div class="ad-table-wrap">
+          <table class="ad-table">
+            <thead>
+              <tr><th>অর্ডার আইডি</th><th>কাস্টমার ও ঠিকানা</th><th>পণ্যসমূহ</th><th>মোট</th><th>পেমেন্ট</th><th>স্ট্যাটাস পরিবর্তন</th><th>অ্যাকশন</th></tr>
+            </thead>
+            <tbody>
+              ${orders.length ? orders.map((o) => `
+                <tr>
+                  <td><strong>${esc(o.order_code)}</strong><div style="font-size:11.5px;color:var(--ad-muted);">${esc(o.created_at)}</div></td>
+                  <td><strong>${esc(o.customer_name)}</strong> (${esc(o.phone)})<div style="font-size:12px;color:var(--ad-muted);max-width:220px;">${esc(o.address)}</div></td>
+                  <td>${o.items.map((i) => `<div style="font-size:12.5px;">• ${esc(i.name)} × ${i.qty}</div>`).join('')}</td>
+                  <td><strong>${fmt(o.total)}</strong></td>
+                  <td>
+                    <select class="ad-input" style="padding:4px 8px;font-size:12px;width:auto;" onchange="window.KB_ADMIN.updateOrder(${o.id}, null, this.value)">
+                      <option value="Unpaid" ${o.payment_status === 'Unpaid' ? 'selected' : ''}>Unpaid</option>
+                      <option value="Paid" ${o.payment_status === 'Paid' ? 'selected' : ''}>Paid</option>
+                    </select>
+                  </td>
+                  <td>
+                    <select class="ad-input" style="padding:4px 8px;font-size:12px;width:auto;" onchange="window.KB_ADMIN.updateOrder(${o.id}, this.value, null)">
+                      ${['Pending', 'Packaging', 'Shipped', 'Delivered', 'Cancelled'].map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
+                  </td>
+                  <td>
+                    <button type="button" class="ad-btn ad-btn--danger" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.deleteOrder(${o.id})">মুছুন</button>
+                  </td>
+                </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--ad-muted);">কোনো অর্ডার পাওয়া যায়নি</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('adOrderSearch').addEventListener('change', (e) => {
+      renderOrders(statusFilter, e.target.value);
+    });
+  }
+
+  // ---------- 3. Products ----------
+  async function renderProducts(search = '') {
+    const data = await api('/api/admin/products');
+    let products = data.products;
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      products = products.filter((p) => p.name.toLowerCase().includes(q));
+    }
+
+    document.getElementById('adMainContent').innerHTML = `
+      <div class="ad-panel">
+        <div class="ad-panel-head">
+          <input type="text" id="adProdSearch" class="ad-input" style="max-width:300px;" placeholder="পণ্যের নাম দিয়ে খুঁজুন..." value="${esc(search)}">
+          <button type="button" class="ad-btn ad-btn--primary" onclick="window.KB_ADMIN.openProductModal()">+ নতুন পণ্য যোগ করুন</button>
+        </div>
+
+        <div class="ad-table-wrap">
+          <table class="ad-table">
+            <thead>
+              <tr><th>পণ্য</th><th>ক্যাটাগরি</th><th>দাম</th><th>রেগুলার দাম</th><th>স্টক</th><th>অ্যাকশন</th></tr>
+            </thead>
+            <tbody>
+              ${products.map((p) => `
+                <tr>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <img src="${esc(p.thumbnail)}" alt="" style="width:42px;height:42px;object-fit:contain;border:1px solid var(--ad-border);border-radius:8px;background:#fff;">
+                      <strong style="max-width:260px;">${esc(p.name)}</strong>
+                    </div>
+                  </td>
+                  <td>${esc((p.categories || [])[0] || '')}</td>
+                  <td><strong style="color:var(--ad-primary);">${fmt(p.price)}</strong></td>
+                  <td>${fmt(p.regular_price)}</td>
+                  <td><span class="ad-badge ${p.stock_qty > 0 ? 'ad-badge--InStock' : 'ad-badge--OutOfStock'}">${p.stock_qty > 0 ? p.stock_qty + ' টি' : 'Out of Stock'}</span></td>
+                  <td>
+                    <div style="display:flex;gap:6px;">
+                      <button type="button" class="ad-btn ad-btn--ghost" style="padding:5px 10px;font-size:12px;" onclick='window.KB_ADMIN.openProductModal(${JSON.stringify(p).replace(/'/g, "&#39;")})'>এডিট</button>
+                      <button type="button" class="ad-btn ad-btn--danger" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.deleteProduct(${p.id})">মুছুন</button>
+                    </div>
+                  </td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('adProdSearch').addEventListener('change', (e) => renderProducts(e.target.value));
+  }
+
+  function openProductModal(p = null) {
+    const isEdit = Boolean(p);
+    const curSlug = isEdit && p.category_slugs ? p.category_slugs[0] : 'ghee';
+    openModal(`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;">${isEdit ? 'পণ্য আপডেট করুন' : 'নতুন পণ্য যোগ করুন'}</h3>
+        <button type="button" class="ad-btn ad-btn--ghost" onclick="window.KB_ADMIN.closeModal()">&times;</button>
+      </div>
+      <form id="adProdForm" style="display:grid;gap:12px;">
+        <div>
+          <label style="font-size:13px;font-weight:700;">পণ্যের নাম *</label>
+          <input type="text" id="pmName" class="ad-input" value="${esc(isEdit ? p.name : '')}" required>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="font-size:13px;font-weight:700;">বিক্রয় মূল্য (৳) *</label>
+            <input type="number" id="pmPrice" class="ad-input" value="${isEdit ? p.price : 350}" required>
+          </div>
+          <div>
+            <label style="font-size:13px;font-weight:700;">রেগুলার মূল্য (৳)</label>
+            <input type="number" id="pmRegPrice" class="ad-input" value="${isEdit ? p.regular_price : 400}">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="font-size:13px;font-weight:700;">ক্যাটাগরি</label>
+            <select id="pmCat" class="ad-input">
+              ${CATEGORIES.map((c) => `<option value="${c.slug}" ${c.slug === curSlug ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label style="font-size:13px;font-weight:700;">স্টক পরিমাণ</label>
+            <input type="number" id="pmStock" class="ad-input" value="${isEdit ? p.stock_qty : 50}">
+          </div>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:700;">ছবির পাথ / URL</label>
+          <input type="text" id="pmThumb" class="ad-input" value="${esc(isEdit ? p.thumbnail : 'assets/images/Honey.webp')}">
+        </div>
+        <button type="submit" class="ad-btn ad-btn--primary" style="justify-content:center;padding:11px;">${isEdit ? 'আপডেট সেভ করুন' : 'পণ্য যোগ করুন'}</button>
+      </form>
+    `);
+
+    document.getElementById('adProdForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const catSlug = document.getElementById('pmCat').value;
+      const catObj = CATEGORIES.find((c) => c.slug === catSlug);
+      const payload = {
+        name: document.getElementById('pmName').value.trim(),
+        price: Number(document.getElementById('pmPrice').value),
+        regular_price: Number(document.getElementById('pmRegPrice').value),
+        category_slug: catSlug,
+        category_name: catObj ? catObj.name : catSlug,
+        stock_qty: Number(document.getElementById('pmStock').value),
+        thumbnail: document.getElementById('pmThumb').value.trim()
+      };
+      if (isEdit) {
+        await api(`/api/admin/products/${p.id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      } else {
+        await api('/api/admin/products', { method: 'POST', body: JSON.stringify(payload) });
+      }
+      closeModal();
+      renderProducts();
+    };
+  }
+
+  // ---------- 4. Customers ----------
+  async function renderCustomers() {
+    const data = await api('/api/admin/customers');
+    document.getElementById('adMainContent').innerHTML = `
+      <div class="ad-panel">
+        <div class="ad-panel-head"><h2>নিবন্ধিত ও অর্ডারকৃত কাস্টমার (${data.customers.length})</h2></div>
+        <div class="ad-table-wrap">
+          <table class="ad-table">
+            <thead><tr><th>নাম</th><th>মোবাইল</th><th>ঠিকানা</th><th>মোট অর্ডার</th><th>মোট খরচ</th></tr></thead>
+            <tbody>
+              ${data.customers.map((c) => `
+                <tr>
+                  <td><strong>${esc(c.name)}</strong></td>
+                  <td>${esc(c.phone)}</td>
+                  <td>${esc(c.address)}</td>
+                  <td>${c.total_orders}</td>
+                  <td><strong style="color:var(--ad-primary);">${fmt(c.total_spent)}</strong></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---------- 5. Settings ----------
+  async function renderSettings() {
+    const res = await fetch('/api/settings');
+    const data = await res.json();
+    const s = data.settings || {};
+
+    document.getElementById('adMainContent').innerHTML = `
+      <div class="ad-panel" style="max-width:560px;">
+        <div class="ad-panel-head"><h2>স্টোর ও ডেলিভারি সেটিংস</h2></div>
+        <form id="adSettingsForm" style="display:grid;gap:14px;">
+          <div>
+            <label style="font-size:13px;font-weight:700;">হেল্পলাইন নম্বর</label>
+            <input type="text" id="stPhone" class="ad-input" value="${esc(s.phone || '01911125266')}">
+          </div>
+          <div>
+            <label style="font-size:13px;font-weight:700;">ফ্রি ডেলিভারি মিনিমাম অর্ডার (৳)</label>
+            <input type="number" id="stFreeMin" class="ad-input" value="${esc(s.free_shipping_min || 1500)}">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+              <label style="font-size:13px;font-weight:700;">ঢাকার ভিতরে চার্জ (৳)</label>
+              <input type="number" id="stDhaka" class="ad-input" value="${esc(s.dhaka_shipping || 80)}">
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:700;">ঢাকার বাইরে চার্জ (৳)</label>
+              <input type="number" id="stOutside" class="ad-input" value="${esc(s.outside_shipping || 150)}">
+            </div>
+          </div>
+          <button type="submit" class="ad-btn ad-btn--primary" style="width:fit-content;">সেটিংস সেভ করুন</button>
+          <div id="stSavedMsg" style="color:var(--ad-success);font-weight:700;display:none;">সেটিংস সফলভাবে আপডেট হয়েছে!</div>
+        </form>
+      </div>
+    `;
+
+    document.getElementById('adSettingsForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          phone: document.getElementById('stPhone').value.trim(),
+          free_shipping_min: document.getElementById('stFreeMin').value.trim(),
+          dhaka_shipping: document.getElementById('stDhaka').value.trim(),
+          outside_shipping: document.getElementById('stOutside').value.trim()
+        })
+      });
+      document.getElementById('stSavedMsg').style.display = 'block';
+    };
+  }
+
+  // ---------- Global Handlers ----------
+  window.KB_ADMIN = {
+    loadTab,
+    closeModal,
+    openProductModal,
+    filterOrders: (st) => renderOrders(st, ''),
+    updateOrder: async (id, status, payment_status) => {
+      const body = {};
+      if (status) body.status = status;
+      if (payment_status) body.payment_status = payment_status;
+      await api(`/api/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+      if (currentTab === 'orders') renderOrders();
+    },
+    deleteOrder: async (id) => {
+      if (!confirm('অর্ডারটি মুছে ফেলতে চান?')) return;
+      await api(`/api/admin/orders/${id}`, { method: 'DELETE' });
+      renderOrders();
+    },
+    deleteProduct: async (id) => {
+      if (!confirm('পণ্যটি মুছে ফেলতে চান?')) return;
+      await api(`/api/admin/products/${id}`, { method: 'DELETE' });
+      renderProducts();
+    }
+  };
+
+  document.querySelectorAll('.ad-nav-btn[data-tab]').forEach((btn) => {
+    btn.onclick = () => loadTab(btn.dataset.tab);
+  });
+
+  document.getElementById('adLoginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('adLoginErr');
+    errEl.style.display = 'none';
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('adUser').value.trim(),
+          password: document.getElementById('adPass').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Login failed');
+      setToken(data.token);
+      showShell(data.user);
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.style.display = 'block';
+    }
+  };
+
+  document.getElementById('adLogoutBtn').onclick = async () => {
+    await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
+    clearToken();
+    showLogin();
+  };
+
+  // Boot
+  (async () => {
+    if (!getToken()) return showLogin();
+    try {
+      const data = await api('/api/admin/me');
+      showShell(data.user);
+    } catch {
+      showLogin();
+    }
+  })();
+})();

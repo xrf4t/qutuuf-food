@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>আমার অ্যাকাউন্ট — karonbazar.com</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="kbHeaderHost"></div>
+
+  <main class="container" style="padding-bottom:44px;">
+    <nav class="kb-breadcrumb">
+      <a href="index.html">হোম</a> <span>/</span> <strong>আমার অ্যাকাউন্ট</strong>
+    </nav>
+
+    <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:24px;align-items:start;">
+      <div class="kb-sidebar-card" style="padding:24px;" id="kbAccountAuthBox"></div>
+
+      <div class="kb-sidebar-card" style="padding:24px;">
+        <h3>সাম্প্রতিক অর্ডারসমূহ</h3>
+        <div id="kbOrdersList"></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="kbFooterHost"></div>
+
+  <script src="assets/js/products-data.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const authBox = document.getElementById('kbAccountAuthBox');
+      const ordersList = document.getElementById('kbOrdersList');
+
+      function renderAuth() {
+        const user = JSON.parse(localStorage.getItem(window.KB.CONFIG.userKey) || 'null');
+        if (user) {
+          authBox.innerHTML = `
+            <h3>স্বাগতম, ${window.KB.escapeHtml(user.name)}</h3>
+            <p style="color:var(--kb-muted);font-size:14.5px;">ইমেইল/মোবাইল: <strong>${window.KB.escapeHtml(user.email)}</strong></p>
+            <button type="button" id="kbLogoutBtn" class="kb-btn-order" style="width:auto;padding:9px 18px;">লগআউট</button>
+          `;
+          document.getElementById('kbLogoutBtn').onclick = () => {
+            localStorage.removeItem(window.KB.CONFIG.userKey);
+            renderAuth();
+          };
+        } else {
+          authBox.innerHTML = `
+            <h3>লগইন / অ্যাকাউন্ট</h3>
+            <form id="kbLoginForm">
+              <div class="kb-form-group">
+                <label for="accName">আপনার নাম *</label>
+                <input type="text" id="accName" class="kb-input" placeholder="পূর্ণ নাম" required>
+              </div>
+              <div class="kb-form-group">
+                <label for="accEmail">ইমেইল বা মোবাইল নম্বর *</label>
+                <input type="text" id="accEmail" class="kb-input" placeholder="01XXXXXXXXX বা email@example.com" required>
+              </div>
+              <div class="kb-form-group">
+                <label for="accPass">পাসওয়ার্ড *</label>
+                <input type="password" id="accPass" class="kb-input" placeholder="••••••••" required>
+              </div>
+              <button type="submit" class="kb-btn-cart" style="padding:11px;">লগইন করুন</button>
+            </form>
+          `;
+          document.getElementById('kbLoginForm').onsubmit = (e) => {
+            e.preventDefault();
+            localStorage.setItem(
+              window.KB.CONFIG.userKey,
+              JSON.stringify({
+                name: document.getElementById('accName').value.trim(),
+                email: document.getElementById('accEmail').value.trim()
+              })
+            );
+            window.KB.showToast('সফলভাবে লগইন হয়েছে!');
+            renderAuth();
+          };
+        }
+      }
+
+      function renderOrders() {
+        const orders = window.KB.getOrders();
+        if (!orders.length) {
+          ordersList.innerHTML = `<p style="color:var(--kb-muted);">এখনও কোনো অর্ডার করা হয়নি। <a href="shop.html" style="color:var(--kb-green);font-weight:700;">শপ ভিজিট করুন</a></p>`;
+          return;
+        }
+        ordersList.innerHTML = orders
+          .map(
+            (o) => `
+            <div style="border:1px solid var(--kb-border);border-radius:10px;padding:12px;margin-bottom:10px;">
+              <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:4px;">
+                <span style="color:var(--kb-green);">${o.orderId}</span>
+                <span>${window.KB.formatTaka(o.total)}</span>
+              </div>
+              <div style="font-size:13px;color:var(--kb-muted);margin-bottom:6px;">তারিখ: ${o.date} • ${o.status}</div>
+              <div style="font-size:13.5px;">${o.items.map((i) => `${window.KB.escapeHtml(i.name)} × ${i.qty}`).join(', ')}</div>
+            </div>`
+          )
+          .join('');
+      }
+
+      renderAuth();
+      renderOrders();
+    });
+  </script>
+</body>
+</html>

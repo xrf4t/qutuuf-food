@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>শপিং কার্ট — karonbazar.com</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="kbHeaderHost"></div>
+
+  <main class="container" style="padding-bottom:44px;">
+    <nav class="kb-breadcrumb">
+      <a href="index.html">হোম</a> <span>/</span> <strong>শপিং কার্ট</strong>
+    </nav>
+
+    <h1 style="margin:0 0 18px;font-size:26px;font-weight:800;color:var(--kb-green-deep);">আপনার শপিং কার্ট</h1>
+    <div id="kbCartPageHost"></div>
+  </main>
+
+  <div id="kbFooterHost"></div>
+
+  <script src="assets/js/products-data.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    function renderCartPage(items, subtotal) {
+      const host = document.getElementById('kbCartPageHost');
+      if (!host) return;
+      if (!items.length) {
+        host.innerHTML = `
+          <div style="text-align:center;padding:60px 20px;background:#fff;border:1px solid var(--kb-border);border-radius:14px;">
+            <div style="font-size:52px;margin-bottom:10px;">🛒</div>
+            <h2 style="margin:0 0 8px;">আপনার কার্ট বর্তমানে খালি</h2>
+            <p style="color:var(--kb-muted);margin:0 0 18px;">পছন্দের অর্গানিক পণ্য কার্টে যোগ করে অর্ডার সম্পন্ন করুন।</p>
+            <a href="shop.html" class="kb-btn-cart" style="display:inline-block;width:auto;padding:11px 24px;">শপে ফিরে যান</a>
+          </div>`;
+        return;
+      }
+
+      const freeLeft = Math.max(0, window.KB.CONFIG.freeShippingMin - subtotal);
+      host.innerHTML = `
+        <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:24px;align-items:start;" class="kb-cart-grid-resp">
+          <div style="background:#fff;border:1px solid var(--kb-border);border-radius:14px;padding:18px;">
+            ${items.map((item) => `
+              <div class="kb-cart-item" style="justify-content:space-between;">
+                <div style="display:flex;gap:14px;align-items:center;flex:1;">
+                  <img src="${item.thumbnail}" alt="${window.KB.escapeHtml(item.name)}" style="width:72px;height:72px;">
+                  <div>
+                    <a href="product-detail.html?id=${item.id}" style="font-weight:800;font-size:15.5px;">${window.KB.escapeHtml(item.name)}</a>
+                    <div style="color:var(--kb-muted);font-size:13.5px;">একক মূল্য: ${window.KB.formatTaka(item.price)}</div>
+                  </div>
+                </div>
+                <div class="kb-qty-control">
+                  <button type="button" onclick="window.KB.updateCartQty(${item.id}, -1)">−</button>
+                  <span>${item.qty}</span>
+                  <button type="button" onclick="window.KB.updateCartQty(${item.id}, 1)">+</button>
+                </div>
+                <div style="min-width:95px;text-align:right;font-weight:800;color:var(--kb-green);">
+                  ${window.KB.formatTaka(item.price * item.qty)}
+                </div>
+                <button type="button" onclick="window.KB.removeFromCart(${item.id})" style="background:none;border:none;font-size:22px;color:#999;cursor:pointer;">&times;</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="kb-sidebar-card" style="padding:20px;">
+            <h3>অর্ডার সামারি</h3>
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:15px;">
+              <span>সাবটোটাল:</span>
+              <strong>${window.KB.formatTaka(subtotal)}</strong>
+            </div>
+            <div style="background:var(--kb-green-soft);padding:10px 12px;border-radius:8px;font-size:13.5px;margin-bottom:16px;">
+              ${freeLeft === 0 ? '🎉 আপনি ফ্রি ডেলিভারি পেয়েছেন!' : `আরো ${window.KB.formatTaka(freeLeft)} এর পণ্য নিলে ফ্রি ডেলিভারি!`}
+            </div>
+            <a href="checkout.html" class="kb-btn-order" style="display:block;text-align:center;padding:12px;font-size:15px;">চেকআউট করুন</a>
+          </div>
+        </div>`;
+    }
+
+    window.KB_ON_CART_UPDATE = renderCartPage;
+    document.addEventListener('DOMContentLoaded', () => {
+      const cart = window.KB.getCart();
+      const items = cart.map((c) => {
+        const p = window.KB.getProductById(c.id);
+        return p ? { ...p, qty: c.qty } : null;
+      }).filter(Boolean);
+      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+      renderCartPage(items, subtotal);
+    });
+  </script>
+</body>
+</html>
