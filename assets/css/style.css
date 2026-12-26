@@ -1362,6 +1362,26 @@ button, input, select, textarea {
   left: 0;
 }
 
+.kb-2col-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.kb-2col-grid--cart {
+  grid-template-columns: 1.6fr 1fr;
+}
+
+.kb-2col-grid--account {
+  grid-template-columns: 1fr 1.2fr;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed !important;
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1024px) {
   .kb-cat-grid {
@@ -1373,7 +1393,8 @@ button, input, select, textarea {
   .kb-special-grid {
     grid-template-columns: 1fr;
   }
-  .kb-shop-layout {
+  .kb-shop-layout,
+  .kb-2col-grid {
     grid-template-columns: 1fr;
   }
   .kb-detail-grid {

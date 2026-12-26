@@ -374,7 +374,24 @@ button, input, select, textarea { font-family: inherit; }
   .ad-grid-2 { grid-template-columns: 1fr; }
 }
 
+.ad-mobile-only {
+  display: none;
+}
+
 @media (max-width: 768px) {
-  .ad-sidebar { display: none; }
+  .ad-mobile-only {
+    display: inline-flex;
+  }
+  .ad-sidebar {
+    position: fixed;
+    left: -260px;
+    top: 0;
+    bottom: 0;
+    transition: left 0.25s ease;
+    z-index: 90;
+  }
+  .ad-sidebar.open {
+    left: 0;
+  }
   .ad-status-strip { grid-template-columns: repeat(2, 1fr); }
 }

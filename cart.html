@@ -42,7 +42,7 @@
 
       const freeLeft = Math.max(0, window.KB.CONFIG.freeShippingMin - subtotal);
       host.innerHTML = `
-        <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:24px;align-items:start;" class="kb-cart-grid-resp">
+        <div class="kb-2col-grid kb-2col-grid--cart">
           <div style="background:#fff;border:1px solid var(--kb-border);border-radius:14px;padding:18px;">
             ${items.map((item) => `
               <div class="kb-cart-item" style="justify-content:space-between;">
@@ -81,7 +81,8 @@
     }
 
     window.KB_ON_CART_UPDATE = renderCartPage;
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+      await window.KB.ready;
       const cart = window.KB.getCart();
       const items = cart.map((c) => {
         const p = window.KB.getProductById(c.id);

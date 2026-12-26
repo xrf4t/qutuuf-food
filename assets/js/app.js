@@ -47,6 +47,47 @@
     { label: 'সুস্থতা', href: 'shop.html?category=wellness', key: 'wellness' }
   ];
 
+  function isOutOfStock(p) {
+    return !p || !p.in_stock || (typeof p.stock_qty === 'number' && p.stock_qty <= 0);
+  }
+
+  let _readyPromise = null;
+  function syncFromBackend() {
+    if (_readyPromise) return _readyPromise;
+    if (window.location.protocol === 'file:') {
+      _readyPromise = Promise.resolve();
+      return _readyPromise;
+    }
+    _readyPromise = Promise.all([
+      fetch('/api/products')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && Array.isArray(d.products) && d.products.length) {
+            window.ORGANIC_PRODUCTS = d.products;
+          }
+        })
+        .catch(() => {}),
+      fetch('/api/settings')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && d.settings) {
+            if (d.settings.phone) {
+              CONFIG.phone = d.settings.phone;
+              CONFIG.phoneRaw = d.settings.phone.replace(/[^0-9+]/g, '');
+            }
+            if (d.settings.whatsapp) CONFIG.whatsapp = d.settings.whatsapp.replace(/[^0-9]/g, '');
+            if (d.settings.free_shipping_min) CONFIG.freeShippingMin = Number(d.settings.free_shipping_min) || 1500;
+            if (d.settings.dhaka_shipping) CONFIG.dhakaShipping = Number(d.settings.dhaka_shipping) || 80;
+            if (d.settings.outside_shipping) CONFIG.outsideShipping = Number(d.settings.outside_shipping) || 150;
+          }
+        })
+        .catch(() => {})
+    ]).then(() => {
+      updateCartUI();
+    });
+    return _readyPromise;
+  }
+
   function getProducts() {
     return Array.isArray(window.ORGANIC_PRODUCTS) ? window.ORGANIC_PRODUCTS : [];
   }
@@ -423,6 +464,10 @@
   function addToCart(productId, qty = 1, openDrawer = true) {
     const product = getProductById(productId);
     if (!product) return;
+    if (isOutOfStock(product)) {
+      showToast(`"${product.name}" বর্তমানে স্টকে নেই`);
+      return;
+    }
     const cart = getCart();
     const existing = cart.find((item) => item.id === product.id);
     if (existing) {
@@ -541,6 +586,10 @@
   function openQuickOrder(productId, qty = 1) {
     const product = getProductById(productId);
     if (!product) return;
+    if (isOutOfStock(product)) {
+      showToast(`"${product.name}" বর্তমানে স্টকে নেই`);
+      return;
+    }
 
     const backdrop = document.getElementById('kbBackdrop');
     const modal = document.getElementById('kbOrderModal');
@@ -632,6 +681,7 @@
 
     document.getElementById('kbQuickOrderForm').onsubmit = async (e) => {
       e.preventDefault();
+      const submitBtn = document.getElementById('kbQuickTotalBtn');
       const name = document.getElementById('kbQuickName').value.trim();
       const phone = document.getElementById('kbQuickPhone').value.trim();
       const address = document.getElementById('kbQuickAddress').value.trim();
@@ -642,18 +692,38 @@
       let orderId = 'KB-' + Math.floor(100000 + Math.random() * 900000);
       const orderItems = [{ id: product.id, name: product.name, qty: currentQty, price: product.price }];
 
-      try {
-        const res = await fetch('/api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ customer_name: name, phone, address, zone, items: orderItems })
-        });
-        if (res.ok) {
-          const data = await res.json();
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'অর্ডার প্রসেস হচ্ছে...';
+      }
+
+      if (window.location.protocol !== 'file:') {
+        try {
+          const res = await fetch('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ customer_name: name, phone, address, zone, items: orderItems })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showToast(data.error || 'অর্ডার সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              renderModal();
+            }
+            return;
+          }
           if (data.order_code) orderId = data.order_code;
           if (typeof data.total === 'number') total = data.total;
+        } catch {
+          showToast('সার্ভারের সাথে সংযোগ পাওয়া যায়নি।');
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            renderModal();
+          }
+          return;
         }
-      } catch {}
+      }
 
       saveOrder({
         orderId,
@@ -689,7 +759,12 @@
 
   // ---------- Product Card Renderers ----------
   function renderProductCard(p) {
-    const saleBadge = p.on_sale && p.discount_percent ? `<span class="kb-sale-badge">-${p.discount_percent}%</span>` : '';
+    const out = isOutOfStock(p);
+    const saleBadge = out
+      ? `<span class="kb-sale-badge" style="background:var(--kb-danger);">স্টক আউট</span>`
+      : p.on_sale && p.discount_percent
+      ? `<span class="kb-sale-badge">-${p.discount_percent}%</span>`
+      : '';
     const oldPrice = p.on_sale && p.regular_price > p.price ? `<span class="kb-price-old">${formatTaka(p.regular_price)}</span>` : '';
     return `
       <article class="kb-pcard">
@@ -703,14 +778,15 @@
           ${oldPrice}
         </div>
         <div class="kb-pcard-actions">
-          <button type="button" class="kb-btn-cart" onclick="window.KB.addToCart(${p.id})">+ কার্টে রাখুন</button>
-          <button type="button" class="kb-btn-order" onclick="window.KB.openQuickOrder(${p.id})">অর্ডার করুন</button>
+          <button type="button" class="kb-btn-cart" ${out ? 'disabled' : ''} onclick="window.KB.addToCart(${p.id})">${out ? 'স্টক আউট' : '+ কার্টে রাখুন'}</button>
+          <button type="button" class="kb-btn-order" ${out ? 'disabled' : ''} onclick="window.KB.openQuickOrder(${p.id})">অর্ডার করুন</button>
         </div>
       </article>
     `;
   }
 
   function renderHorizontalCard(p) {
+    const out = isOutOfStock(p);
     const oldPrice = p.on_sale && p.regular_price > p.price ? `<span class="kb-price-old">${formatTaka(p.regular_price)}</span>` : '';
     return `
       <article class="kb-hcard">
@@ -724,8 +800,8 @@
             ${oldPrice}
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <button type="button" class="kb-btn-cart" style="padding:7px 6px;font-size:12.5px;" onclick="window.KB.addToCart(${p.id})">+ কার্টে</button>
-            <button type="button" class="kb-btn-order" style="padding:7px 6px;font-size:12.5px;" onclick="window.KB.openQuickOrder(${p.id})">অর্ডার করুন</button>
+            <button type="button" class="kb-btn-cart" ${out ? 'disabled' : ''} style="padding:7px 6px;font-size:12.5px;" onclick="window.KB.addToCart(${p.id})">${out ? 'স্টক আউট' : '+ কার্টে'}</button>
+            <button type="button" class="kb-btn-order" ${out ? 'disabled' : ''} style="padding:7px 6px;font-size:12.5px;" onclick="window.KB.openQuickOrder(${p.id})">অর্ডার করুন</button>
           </div>
         </div>
       </article>
@@ -735,6 +811,8 @@
   window.KB = {
     CONFIG,
     CATEGORIES,
+    ready: syncFromBackend(),
+    isOutOfStock,
     getProducts,
     getProductById,
     formatTaka,
@@ -752,5 +830,14 @@
     showToast
   };
 
-  document.addEventListener('DOMContentLoaded', renderShell);
+  document.addEventListener('DOMContentLoaded', () => {
+    renderShell();
+    syncFromBackend().then(() => {
+      const callEl = document.querySelector('.kb-call-pill');
+      if (callEl) {
+        callEl.href = `tel:${CONFIG.phoneRaw}`;
+        callEl.innerHTML = `<span>CALL: ${CONFIG.phone}</span>`;
+      }
+    });
+  });
 })();

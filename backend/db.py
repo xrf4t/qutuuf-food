@@ -113,7 +113,7 @@ def init_db():
     defaults = {
         "brand": "Qutuuf",
         "phone": "01783-365121",
-        "whatsapp": "8801783-365121",
+        "whatsapp": "8801783365121",
         "free_shipping_min": "1500",
         "dhaka_shipping": "80",
         "outside_shipping": "150",

@@ -6,6 +6,10 @@
 
   const TOKEN_KEY = 'kb_admin_token';
   let currentTab = 'dashboard';
+  let currentOrderStatus = 'all';
+  let currentOrderSearch = '';
+  let currentProdSearch = '';
+  const productsById = new Map();
 
   const CATEGORIES = [
     { slug: 'honey', name: 'মধু' },
@@ -190,7 +194,9 @@
   }
 
   // ---------- 2. Orders ----------
-  async function renderOrders(statusFilter = 'all', search = '') {
+  async function renderOrders(statusFilter = currentOrderStatus, search = currentOrderSearch) {
+    currentOrderStatus = statusFilter;
+    currentOrderSearch = search;
     const data = await api(`/api/admin/orders?status=${encodeURIComponent(statusFilter)}&search=${encodeURIComponent(search)}`);
     const orders = data.orders;
 
@@ -239,14 +245,29 @@
       </div>
     `;
 
-    document.getElementById('adOrderSearch').addEventListener('change', (e) => {
-      renderOrders(statusFilter, e.target.value);
+    let searchTimer = null;
+    const orderSearchEl = document.getElementById('adOrderSearch');
+    orderSearchEl.addEventListener('input', (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        const val = e.target.value;
+        renderOrders(statusFilter, val).then(() => {
+          const el = document.getElementById('adOrderSearch');
+          if (el) {
+            el.focus();
+            el.setSelectionRange(val.length, val.length);
+          }
+        });
+      }, 250);
     });
   }
 
   // ---------- 3. Products ----------
-  async function renderProducts(search = '') {
+  async function renderProducts(search = currentProdSearch) {
+    currentProdSearch = search;
     const data = await api('/api/admin/products');
+    productsById.clear();
+    for (const p of data.products) productsById.set(p.id, p);
     let products = data.products;
     if (search.trim()) {
       const q = search.trim().toLowerCase();
@@ -280,7 +301,7 @@
                   <td><span class="ad-badge ${p.stock_qty > 0 ? 'ad-badge--InStock' : 'ad-badge--OutOfStock'}">${p.stock_qty > 0 ? p.stock_qty + ' টি' : 'Out of Stock'}</span></td>
                   <td>
                     <div style="display:flex;gap:6px;">
-                      <button type="button" class="ad-btn ad-btn--ghost" style="padding:5px 10px;font-size:12px;" onclick='window.KB_ADMIN.openProductModal(${JSON.stringify(p).replace(/'/g, "&#39;")})'>এডিট</button>
+                      <button type="button" class="ad-btn ad-btn--ghost" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.openProductModal(${p.id})">এডিট</button>
                       <button type="button" class="ad-btn ad-btn--danger" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.deleteProduct(${p.id})">মুছুন</button>
                     </div>
                   </td>
@@ -291,10 +312,24 @@
       </div>
     `;
 
-    document.getElementById('adProdSearch').addEventListener('change', (e) => renderProducts(e.target.value));
+    let prodTimer = null;
+    document.getElementById('adProdSearch').addEventListener('input', (e) => {
+      clearTimeout(prodTimer);
+      prodTimer = setTimeout(() => {
+        const val = e.target.value;
+        renderProducts(val).then(() => {
+          const el = document.getElementById('adProdSearch');
+          if (el) {
+            el.focus();
+            el.setSelectionRange(val.length, val.length);
+          }
+        });
+      }, 200);
+    });
   }
 
-  function openProductModal(p = null) {
+  function openProductModal(productOrId = null) {
+    const p = typeof productOrId === 'number' ? productsById.get(productOrId) : productOrId;
     const isEdit = Boolean(p);
     const curSlug = isEdit && p.category_slugs ? p.category_slugs[0] : 'ghee';
     openModal(`
@@ -310,11 +345,11 @@
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
             <label style="font-size:13px;font-weight:700;">বিক্রয় মূল্য (৳) *</label>
-            <input type="number" id="pmPrice" class="ad-input" value="${isEdit ? p.price : 350}" required>
+            <input type="number" id="pmPrice" min="1" class="ad-input" value="${isEdit ? p.price : 350}" required>
           </div>
           <div>
             <label style="font-size:13px;font-weight:700;">রেগুলার মূল্য (৳)</label>
-            <input type="number" id="pmRegPrice" class="ad-input" value="${isEdit ? p.regular_price : 400}">
+            <input type="number" id="pmRegPrice" min="0" class="ad-input" value="${isEdit ? p.regular_price : 400}">
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -326,19 +361,30 @@
           </div>
           <div>
             <label style="font-size:13px;font-weight:700;">স্টক পরিমাণ</label>
-            <input type="number" id="pmStock" class="ad-input" value="${isEdit ? p.stock_qty : 50}">
+            <input type="number" id="pmStock" min="0" class="ad-input" value="${isEdit ? p.stock_qty : 50}">
           </div>
         </div>
         <div>
           <label style="font-size:13px;font-weight:700;">ছবির পাথ / URL</label>
           <input type="text" id="pmThumb" class="ad-input" value="${esc(isEdit ? p.thumbnail : 'assets/images/Honey.webp')}">
         </div>
+        <div>
+          <label style="font-size:13px;font-weight:700;">সংক্ষিপ্ত বিবরণ</label>
+          <textarea id="pmShortDesc" class="ad-input" rows="2">${esc(isEdit ? p.short_description : '')}</textarea>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:700;">বিস্তারিত বিবরণ</label>
+          <textarea id="pmDesc" class="ad-input" rows="3">${esc(isEdit ? p.description : '')}</textarea>
+        </div>
+        <div id="pmErr" style="color:var(--ad-danger);font-size:13px;display:none;"></div>
         <button type="submit" class="ad-btn ad-btn--primary" style="justify-content:center;padding:11px;">${isEdit ? 'আপডেট সেভ করুন' : 'পণ্য যোগ করুন'}</button>
       </form>
     `);
 
     document.getElementById('adProdForm').onsubmit = async (e) => {
       e.preventDefault();
+      const errEl = document.getElementById('pmErr');
+      errEl.style.display = 'none';
       const catSlug = document.getElementById('pmCat').value;
       const catObj = CATEGORIES.find((c) => c.slug === catSlug);
       const payload = {
@@ -348,15 +394,22 @@
         category_slug: catSlug,
         category_name: catObj ? catObj.name : catSlug,
         stock_qty: Number(document.getElementById('pmStock').value),
-        thumbnail: document.getElementById('pmThumb').value.trim()
+        thumbnail: document.getElementById('pmThumb').value.trim(),
+        short_description: document.getElementById('pmShortDesc').value.trim(),
+        description: document.getElementById('pmDesc').value.trim()
       };
-      if (isEdit) {
-        await api(`/api/admin/products/${p.id}`, { method: 'PUT', body: JSON.stringify(payload) });
-      } else {
-        await api('/api/admin/products', { method: 'POST', body: JSON.stringify(payload) });
+      try {
+        if (isEdit) {
+          await api(`/api/admin/products/${p.id}`, { method: 'PUT', body: JSON.stringify(payload) });
+        } else {
+          await api('/api/admin/products', { method: 'POST', body: JSON.stringify(payload) });
+        }
+        closeModal();
+        renderProducts();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = 'block';
       }
-      closeModal();
-      renderProducts();
     };
   }
 
@@ -421,16 +474,20 @@
 
     document.getElementById('adSettingsForm').onsubmit = async (e) => {
       e.preventDefault();
-      await api('/api/admin/settings', {
-        method: 'PUT',
-        body: JSON.stringify({
-          phone: document.getElementById('stPhone').value.trim(),
-          free_shipping_min: document.getElementById('stFreeMin').value.trim(),
-          dhaka_shipping: document.getElementById('stDhaka').value.trim(),
-          outside_shipping: document.getElementById('stOutside').value.trim()
-        })
-      });
-      document.getElementById('stSavedMsg').style.display = 'block';
+      try {
+        await api('/api/admin/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            phone: document.getElementById('stPhone').value.trim(),
+            free_shipping_min: document.getElementById('stFreeMin').value.trim(),
+            dhaka_shipping: document.getElementById('stDhaka').value.trim(),
+            outside_shipping: document.getElementById('stOutside').value.trim()
+          })
+        });
+        document.getElementById('stSavedMsg').style.display = 'block';
+      } catch (err) {
+        alert(err.message);
+      }
     };
   }
 
@@ -439,29 +496,52 @@
     loadTab,
     closeModal,
     openProductModal,
-    filterOrders: (st) => renderOrders(st, ''),
+    filterOrders: (st) => renderOrders(st, currentOrderSearch),
     updateOrder: async (id, status, payment_status) => {
-      const body = {};
-      if (status) body.status = status;
-      if (payment_status) body.payment_status = payment_status;
-      await api(`/api/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
-      if (currentTab === 'orders') renderOrders();
+      try {
+        const body = {};
+        if (status) body.status = status;
+        if (payment_status) body.payment_status = payment_status;
+        await api(`/api/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+        if (currentTab === 'orders') renderOrders(currentOrderStatus, currentOrderSearch);
+      } catch (err) {
+        alert(err.message);
+        if (currentTab === 'orders') renderOrders(currentOrderStatus, currentOrderSearch);
+      }
     },
     deleteOrder: async (id) => {
       if (!confirm('অর্ডারটি মুছে ফেলতে চান?')) return;
-      await api(`/api/admin/orders/${id}`, { method: 'DELETE' });
-      renderOrders();
+      try {
+        await api(`/api/admin/orders/${id}`, { method: 'DELETE' });
+        renderOrders(currentOrderStatus, currentOrderSearch);
+      } catch (err) {
+        alert(err.message);
+      }
     },
     deleteProduct: async (id) => {
       if (!confirm('পণ্যটি মুছে ফেলতে চান?')) return;
-      await api(`/api/admin/products/${id}`, { method: 'DELETE' });
-      renderProducts();
+      try {
+        await api(`/api/admin/products/${id}`, { method: 'DELETE' });
+        renderProducts();
+      } catch (err) {
+        alert(err.message);
+      }
     }
   };
 
   document.querySelectorAll('.ad-nav-btn[data-tab]').forEach((btn) => {
-    btn.onclick = () => loadTab(btn.dataset.tab);
+    btn.onclick = () => {
+      document.querySelector('.ad-sidebar').classList.remove('open');
+      loadTab(btn.dataset.tab);
+    };
   });
+
+  const mobileMenuBtn = document.getElementById('adMobileMenuBtn');
+  if (mobileMenuBtn) {
+    mobileMenuBtn.onclick = () => {
+      document.querySelector('.ad-sidebar').classList.toggle('open');
+    };
+  }
 
   document.getElementById('adLoginForm').onsubmit = async (e) => {
     e.preventDefault();

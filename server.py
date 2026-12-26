@@ -43,11 +43,17 @@ class KaronBazarHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _read_json(self):
-        length = int(self.headers.get("Content-Length", 0))
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            return {}
         if length <= 0:
             return {}
-        raw = self.rfile.read(length).decode("utf-8")
-        return json.loads(raw) if raw else {}
+        raw = self.rfile.read(length).decode("utf-8", "ignore")
+        try:
+            return json.loads(raw) if raw else {}
+        except json.JSONDecodeError:
+            return {}
 
     def _require_admin(self):
         auth = self.headers.get("Authorization", "")
@@ -104,10 +110,15 @@ class KaronBazarHandler(BaseHTTPRequestHandler):
 
         if path == "/api/orders/track":
             phone = qs.get("phone", [""])[0].strip()
+            if not phone:
+                return self._send_json(400, {"error": "Phone number is required"})
             conn = get_conn()
-            rows = conn.execute("SELECT * FROM orders WHERE phone = ? ORDER BY id DESC", (phone,)).fetchall()
+            rows = conn.execute(
+                "SELECT order_code, status, payment_status, total, created_at FROM orders WHERE phone = ? ORDER BY id DESC LIMIT 10",
+                (phone,),
+            ).fetchall()
             conn.close()
-            return self._send_json(200, {"orders": [row_to_order(r) for r in rows]})
+            return self._send_json(200, {"orders": [dict(r) for r in rows]})
 
         # ---- Admin APIs ----
         if path == "/api/admin/me":
@@ -218,17 +229,49 @@ class KaronBazarHandler(BaseHTTPRequestHandler):
             name = str(data.get("customer_name", "")).strip()
             phone = str(data.get("phone", "")).strip()
             address = str(data.get("address", "")).strip()
-            items = data.get("items", [])
-            if not name or not phone or not address or not items:
+            raw_items = data.get("items", [])
+            if not name or not phone or not address or not isinstance(raw_items, list) or not raw_items:
                 return self._send_json(400, {"error": "Name, phone, address, and items are required."})
 
-            zone = data.get("zone", "dhaka")
-            subtotal = sum(int(i.get("price", 0)) * int(i.get("qty", 1)) for i in items)
-            shipping_fee = 0 if subtotal >= 1500 else (80 if zone == "dhaka" else 150)
+            zone = "outside" if data.get("zone") == "outside" else "dhaka"
+            conn = get_conn()
+            verified_items = []
+            subtotal = 0
+
+            for item in raw_items:
+                try:
+                    pid = int(item.get("id", 0))
+                    qty = int(item.get("qty", 0))
+                except (TypeError, ValueError):
+                    conn.close()
+                    return self._send_json(400, {"error": "Invalid product ID or quantity."})
+                if pid <= 0 or qty <= 0:
+                    conn.close()
+                    return self._send_json(400, {"error": "Invalid product ID or quantity."})
+
+                prod = conn.execute(
+                    "SELECT id, name, price, in_stock, stock_qty FROM products WHERE id = ?", (pid,)
+                ).fetchone()
+                if not prod:
+                    conn.close()
+                    return self._send_json(404, {"error": f"Product #{pid} not found."})
+                if not prod["in_stock"] or prod["stock_qty"] < qty:
+                    conn.close()
+                    return self._send_json(400, {"error": f'"{prod["name"]}" পর্যাপ্ত স্টকে নেই।'})
+
+                subtotal += int(prod["price"]) * qty
+                verified_items.append({"id": prod["id"], "name": prod["name"], "qty": qty, "price": int(prod["price"])})
+
+            s_rows = conn.execute("SELECT key, value FROM settings").fetchall()
+            s_map = {r["key"]: r["value"] for r in s_rows}
+            free_min = int(s_map.get("free_shipping_min", 1500))
+            dhaka_fee = int(s_map.get("dhaka_shipping", 80))
+            outside_fee = int(s_map.get("outside_shipping", 150))
+
+            shipping_fee = 0 if subtotal >= free_min else (dhaka_fee if zone == "dhaka" else outside_fee)
             total = subtotal + shipping_fee
             order_code = f"#KB-{random.randint(100000, 999999)}"
 
-            conn = get_conn()
             conn.execute(
                 """
                 INSERT INTO orders (
@@ -239,9 +282,14 @@ class KaronBazarHandler(BaseHTTPRequestHandler):
                 (
                     order_code, name, phone, address, zone, shipping_fee,
                     subtotal, total, data.get("payment_method", "Cash on Delivery"),
-                    json.dumps(items, ensure_ascii=False), str(data.get("note", "")),
+                    json.dumps(verified_items, ensure_ascii=False), str(data.get("note", "")),
                 ),
             )
+            for vi in verified_items:
+                conn.execute(
+                    "UPDATE products SET stock_qty = MAX(0, stock_qty - ?), in_stock = CASE WHEN stock_qty - ? <= 0 THEN 0 ELSE 1 END WHERE id = ?",
+                    (vi["qty"], vi["qty"], vi["id"]),
+                )
             conn.execute(
                 """
                 INSERT INTO customers (name, phone, address, total_orders, total_spent)
@@ -256,7 +304,7 @@ class KaronBazarHandler(BaseHTTPRequestHandler):
             )
             conn.commit()
             conn.close()
-            return self._send_json(201, {"order_code": order_code, "total": total, "shipping_fee": shipping_fee})
+            return self._send_json(201, {"order_code": order_code, "total": total, "shipping_fee": shipping_fee, "subtotal": subtotal})
 
         if path == "/api/admin/login":
             username = str(data.get("username", "")).strip()
@@ -348,13 +396,22 @@ class KaronBazarHandler(BaseHTTPRequestHandler):
                 return self._send_json(404, {"error": "Product not found"})
 
             name = str(data.get("name", existing["name"])).strip()
-            price = int(data.get("price", existing["price"]))
-            regular_price = int(data.get("regular_price", existing["regular_price"]))
+            try:
+                price = int(data.get("price", existing["price"]))
+                regular_price = int(data.get("regular_price", existing["regular_price"]))
+                stock_qty = int(data.get("stock_qty", existing["stock_qty"]))
+            except (TypeError, ValueError):
+                conn.close()
+                return self._send_json(400, {"error": "Invalid numeric values."})
+            if not name or price <= 0 or regular_price < 0 or stock_qty < 0:
+                conn.close()
+                return self._send_json(400, {"error": "Invalid product name, price, or stock quantity."})
             on_sale = 1 if price < regular_price else 0
             disc = round((regular_price - price) * 100 / regular_price) if on_sale and regular_price > 0 else 0
-            stock_qty = int(data.get("stock_qty", existing["stock_qty"]))
             in_stock = 1 if data.get("in_stock", stock_qty > 0) and stock_qty > 0 else 0
             thumb = str(data.get("thumbnail", existing["thumbnail"])).strip()
+            existing_imgs = json.loads(existing["images_json"] or "[]")
+            next_imgs = existing_imgs if (thumb == existing["thumbnail"] and existing_imgs) else [thumb] + [u for u in existing_imgs if u not in (existing["thumbnail"], thumb)]
 
             cats_json = existing["categories_json"]
             slugs_json = existing["category_slugs_json"]
@@ -373,7 +430,7 @@ class KaronBazarHandler(BaseHTTPRequestHandler):
                 """,
                 (
                     name, price, regular_price, on_sale, disc,
-                    stock_qty, in_stock, thumb, json.dumps([thumb], ensure_ascii=False),
+                    stock_qty, in_stock, thumb, json.dumps(next_imgs, ensure_ascii=False),
                     cats_json, slugs_json,
                     str(data.get("short_description", existing["short_description"])),
                     str(data.get("description", existing["description"])),
@@ -456,7 +513,7 @@ class KaronBazarHandler(BaseHTTPRequestHandler):
             req_path = "/index.html"
         rel = req_path.lstrip("/")
         full_path = os.path.normpath(os.path.join(BASE_DIR, rel))
-        if not full_path.startswith(BASE_DIR) or not os.path.isfile(full_path):
+        if os.path.commonpath([BASE_DIR, full_path]) != BASE_DIR or not os.path.isfile(full_path):
             self.send_response(404)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.end_headers()
@@ -466,7 +523,8 @@ class KaronBazarHandler(BaseHTTPRequestHandler):
         ctype, _ = mimetypes.guess_type(full_path)
         if not ctype:
             ctype = "application/octet-stream"
-        data = open(full_path, "rb").read()
+        with open(full_path, "rb") as f:
+            data = f.read()
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))

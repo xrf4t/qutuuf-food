@@ -22,6 +22,14 @@ function json(data, status = 200) {
   });
 }
 
+function safeJsonParse(str, fallback) {
+  try {
+    return str ? JSON.parse(str) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function rowToProduct(row) {
   return {
     id: row.id,
@@ -31,9 +39,9 @@ function rowToProduct(row) {
     regular_price: row.regular_price,
     on_sale: Boolean(row.on_sale),
     discount_percent: row.discount_percent,
-    categories: JSON.parse(row.categories_json || "[]"),
-    category_slugs: JSON.parse(row.category_slugs_json || "[]"),
-    images: JSON.parse(row.images_json || "[]"),
+    categories: safeJsonParse(row.categories_json, []),
+    category_slugs: safeJsonParse(row.category_slugs_json, []),
+    images: safeJsonParse(row.images_json, []),
     thumbnail: row.thumbnail,
     rating: row.rating,
     review_count: row.review_count,
@@ -59,7 +67,7 @@ function rowToOrder(row) {
     payment_method: row.payment_method,
     payment_status: row.payment_status,
     status: row.status,
-    items: JSON.parse(row.items_json || "[]"),
+    items: safeJsonParse(row.items_json, []),
     note: row.note,
     created_at: row.created_at
   };
@@ -130,10 +138,13 @@ export default {
 
       if (path === "/api/orders/track" && method === "GET") {
         const phone = (url.searchParams.get("phone") || "").trim();
-        const { results } = await env.DB.prepare("SELECT * FROM orders WHERE phone = ? ORDER BY id DESC")
+        if (!phone) return json({ error: "Phone number is required" }, 400);
+        const { results } = await env.DB.prepare(
+          "SELECT order_code, status, payment_status, total, created_at FROM orders WHERE phone = ? ORDER BY id DESC LIMIT 10"
+        )
           .bind(phone)
           .all();
-        return json({ orders: results.map(rowToOrder) });
+        return json({ orders: results });
       }
 
       if (path === "/api/orders" && method === "POST") {
@@ -141,36 +152,84 @@ export default {
         const name = String(data.customer_name || "").trim();
         const phone = String(data.phone || "").trim();
         const address = String(data.address || "").trim();
-        const items = Array.isArray(data.items) ? data.items : [];
-        if (!name || !phone || !address || !items.length) {
+        const rawItems = Array.isArray(data.items) ? data.items : [];
+        if (!name || !phone || !address || !rawItems.length) {
           return json({ error: "Name, phone, address, and items are required." }, 400);
         }
-        const zone = data.zone || "dhaka";
-        const subtotal = items.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0);
-        const shipping_fee = subtotal >= 1500 ? 0 : zone === "dhaka" ? 80 : 150;
-        const total = subtotal + shipping_fee;
-        const order_code = "#KB-" + Math.floor(100000 + Math.random() * 900000);
 
-        await env.DB.prepare(
-          `INSERT INTO orders (
-            order_code, customer_name, phone, address, zone, shipping_fee,
-            subtotal, total, payment_method, payment_status, status, items_json, note
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Unpaid', 'Pending', ?, ?)`
-        )
-          .bind(
-            order_code,
-            name,
-            phone,
-            address,
-            zone,
-            shipping_fee,
-            subtotal,
-            total,
-            data.payment_method || "Cash on Delivery",
-            JSON.stringify(items),
-            String(data.note || "")
+        const zone = data.zone === "outside" ? "outside" : "dhaka";
+        const verifiedItems = [];
+        let subtotal = 0;
+
+        for (const item of rawItems) {
+          const pid = Number(item.id);
+          const qty = Math.floor(Number(item.qty));
+          if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(qty) || qty <= 0) {
+            return json({ error: "Invalid product ID or quantity." }, 400);
+          }
+          const prod = await env.DB.prepare("SELECT id, name, price, in_stock, stock_qty FROM products WHERE id = ?")
+            .bind(pid)
+            .first();
+          if (!prod) {
+            return json({ error: `Product #${pid} not found.` }, 404);
+          }
+          if (!prod.in_stock || prod.stock_qty < qty) {
+            return json({ error: `"${prod.name}" পর্যাপ্ত স্টকে নেই।` }, 400);
+          }
+          subtotal += Number(prod.price) * qty;
+          verifiedItems.push({ id: prod.id, name: prod.name, qty, price: Number(prod.price) });
+        }
+
+        const settingsRows = await env.DB.prepare("SELECT key, value FROM settings").all();
+        const sMap = {};
+        for (const r of settingsRows.results) sMap[r.key] = r.value;
+        const freeMin = Number(sMap.free_shipping_min || 1500);
+        const dhakaFee = Number(sMap.dhaka_shipping || 80);
+        const outsideFee = Number(sMap.outside_shipping || 150);
+
+        const shipping_fee = subtotal >= freeMin ? 0 : zone === "dhaka" ? dhakaFee : outsideFee;
+        const total = subtotal + shipping_fee;
+
+        let order_code = "";
+        let inserted = false;
+        for (let attempt = 0; attempt < 5; attempt++) {
+          order_code = "#KB-" + Math.floor(100000 + Math.random() * 900000);
+          try {
+            await env.DB.prepare(
+              `INSERT INTO orders (
+                order_code, customer_name, phone, address, zone, shipping_fee,
+                subtotal, total, payment_method, payment_status, status, items_json, note
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Unpaid', 'Pending', ?, ?)`
+            )
+              .bind(
+                order_code,
+                name,
+                phone,
+                address,
+                zone,
+                shipping_fee,
+                subtotal,
+                total,
+                data.payment_method || "Cash on Delivery",
+                JSON.stringify(verifiedItems),
+                String(data.note || "")
+              )
+              .run();
+            inserted = true;
+            break;
+          } catch (err) {
+            if (!String(err.message).includes("UNIQUE")) throw err;
+          }
+        }
+        if (!inserted) return json({ error: "Could not generate unique order code." }, 500);
+
+        for (const vi of verifiedItems) {
+          await env.DB.prepare(
+            "UPDATE products SET stock_qty = MAX(0, stock_qty - ?), in_stock = CASE WHEN stock_qty - ? <= 0 THEN 0 ELSE 1 END WHERE id = ?"
           )
-          .run();
+            .bind(vi.qty, vi.qty, vi.id)
+            .run();
+        }
 
         await env.DB.prepare(
           `INSERT INTO customers (name, phone, address, total_orders, total_spent)
@@ -184,7 +243,7 @@ export default {
           .bind(name, phone, address, total)
           .run();
 
-        return json({ order_code, total, shipping_fee }, 201);
+        return json({ order_code, total, shipping_fee, subtotal }, 201);
       }
 
       // ---- Admin Auth ----
@@ -371,22 +430,32 @@ export default {
           const name = String(data.name ?? existing.name).trim();
           const price = Number(data.price ?? existing.price);
           const regular_price = Number(data.regular_price ?? existing.regular_price);
+          const stock_qty = Number(data.stock_qty ?? existing.stock_qty);
+          if (!name || !Number.isFinite(price) || price <= 0 || !Number.isFinite(regular_price) || regular_price < 0 || !Number.isFinite(stock_qty) || stock_qty < 0) {
+            return json({ error: "Invalid product name, price, or stock quantity." }, 400);
+          }
           const on_sale = price < regular_price ? 1 : 0;
           const disc = on_sale && regular_price > 0 ? Math.round(((regular_price - price) * 100) / regular_price) : 0;
-          const stock_qty = Number(data.stock_qty ?? existing.stock_qty);
           const in_stock = stock_qty > 0 ? 1 : 0;
           const thumb = String(data.thumbnail ?? existing.thumbnail).trim();
+          const existingImages = safeJsonParse(existing.images_json, []);
+          const nextImages = thumb === existing.thumbnail && existingImages.length
+            ? existingImages
+            : [thumb, ...existingImages.filter((u) => u !== existing.thumbnail && u !== thumb)];
           const cats_json = data.category_name ? JSON.stringify([data.category_name]) : existing.categories_json;
           const slugs_json = data.category_slug ? JSON.stringify([data.category_slug]) : existing.category_slugs_json;
+          const short_desc = String(data.short_description ?? existing.short_description);
+          const desc = String(data.description ?? existing.description);
 
           await env.DB.prepare(
             `UPDATE products SET
               name = ?, price = ?, regular_price = ?, on_sale = ?, discount_percent = ?,
               stock_qty = ?, in_stock = ?, thumbnail = ?, images_json = ?,
-              categories_json = ?, category_slugs_json = ?
+              categories_json = ?, category_slugs_json = ?,
+              short_description = ?, description = ?
              WHERE id = ?`
           )
-            .bind(name, price, regular_price, on_sale, disc, stock_qty, in_stock, thumb, JSON.stringify([thumb]), cats_json, slugs_json, pid)
+            .bind(name, price, regular_price, on_sale, disc, stock_qty, in_stock, thumb, JSON.stringify(nextImages), cats_json, slugs_json, short_desc, desc, pid)
             .run();
 
           const updated = await env.DB.prepare("SELECT * FROM products WHERE id = ?").bind(pid).first();

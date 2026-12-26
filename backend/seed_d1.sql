@@ -1,3 +1,9 @@
+CREATE TABLE admin_sessions (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES admin_users(id) ON DELETE CASCADE
+        );
 CREATE TABLE admin_users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT UNIQUE NOT NULL,
@@ -5,7 +11,7 @@ CREATE TABLE admin_users (
             full_name TEXT DEFAULT 'Admin',
             role TEXT DEFAULT 'Super Admin'
         );
-INSERT INTO "admin_users" VALUES(1,'admin','884cb40bad22b4aad1d9d94a6704d64ae16f8dc5f6d0e0ffcfc82b2f6f579948','Karwan Bazar Admin','Super Admin');
+INSERT INTO "admin_users" VALUES(1,'admin','884cb40bad22b4aad1d9d94a6704d64ae16f8dc5f6d0e0ffcfc82b2f6f579948','Qutuuf Admin','Super Admin');
 CREATE TABLE customers (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
@@ -887,9 +893,9 @@ CREATE TABLE settings (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
-INSERT INTO "settings" VALUES('brand','karonbazar.com');
-INSERT INTO "settings" VALUES('phone','01911125266');
-INSERT INTO "settings" VALUES('whatsapp','8801911125266');
+INSERT INTO "settings" VALUES('brand','Qutuuf');
+INSERT INTO "settings" VALUES('phone','01783-365121');
+INSERT INTO "settings" VALUES('whatsapp','8801783365121');
 INSERT INTO "settings" VALUES('free_shipping_min','1500');
 INSERT INTO "settings" VALUES('dhaka_shipping','80');
 INSERT INTO "settings" VALUES('outside_shipping','150');

@@ -26,7 +26,8 @@
   <script src="assets/js/products-data.js"></script>
   <script src="assets/js/app.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+      await window.KB.ready;
       const host = document.getElementById('kbCheckoutHost');
       const items = window.KB.getCart().map((c) => {
         const p = window.KB.getProductById(c.id);
@@ -45,7 +46,7 @@
       const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
 
       host.innerHTML = `
-        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:start;">
+        <div class="kb-2col-grid">
           <form id="kbCheckoutForm" class="kb-sidebar-card" style="padding:22px;">
             <h3>ডেলিভারি তথ্য দিন</h3>
             <div class="kb-form-group">
@@ -113,6 +114,7 @@
 
       document.getElementById('kbCheckoutForm').onsubmit = async (e) => {
         e.preventDefault();
+        const submitBtn = document.getElementById('coSubmitBtn');
         const name = document.getElementById('coName').value.trim();
         const phone = document.getElementById('coPhone').value.trim();
         const address = document.getElementById('coAddress').value.trim();
@@ -123,18 +125,38 @@
         let orderId = 'KB-' + Math.floor(100000 + Math.random() * 900000);
         const orderItems = items.map((i) => ({ id: i.id, name: i.name, qty: i.qty, price: i.price }));
 
-        try {
-          const res = await fetch('/api/orders', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ customer_name: name, phone, address, zone, note, items: orderItems })
-          });
-          if (res.ok) {
-            const data = await res.json();
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'অর্ডার প্রসেস হচ্ছে...';
+        }
+
+        if (window.location.protocol !== 'file:') {
+          try {
+            const res = await fetch('/api/orders', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ customer_name: name, phone, address, zone, note, items: orderItems })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              window.KB.showToast(data.error || 'অর্ডার সম্পন্ন করা যায়নি।');
+              if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'অর্ডার কনফার্ম করুন';
+              }
+              return;
+            }
             if (data.order_code) orderId = data.order_code;
             if (typeof data.total === 'number') total = data.total;
+          } catch {
+            window.KB.showToast('সার্ভারের সাথে সংযোগ পাওয়া যায়নি।');
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'অর্ডার কনফার্ম করুন';
+            }
+            return;
           }
-        } catch {}
+        }
 
         window.KB.saveOrder({
           orderId,
