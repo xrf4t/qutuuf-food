@@ -338,6 +338,14 @@
         </ul>
       </aside>
 
+      <!-- Floating Right Cart Tab & WhatsApp Chat Button -->
+      <button type="button" class="kb-floating-cart" id="kbFloatingCartBtn" aria-label="শপিং কার্ট">
+        <span style="font-size:18px;">🛍️</span>
+        <span style="font-size:11.5px;"><span id="kbFloatCount">0</span> Items</span>
+        <span class="kb-floating-cart-price" id="kbFloatPrice">৳ 0</span>
+      </button>
+      <a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" class="kb-floating-chat" title="WhatsApp-এ মেসেজ করুন" aria-label="WhatsApp Chat">💬</a>
+
       <!-- Mobile Bottom Bar -->
       <nav class="kb-mobile-bottom-nav" aria-label="মোবাইল কুইক বার">
         <a href="index.html"><span>🏠</span><span>হোম</span></a>
@@ -387,13 +395,14 @@
     document.getElementById('kbOrderModalClose').addEventListener('click', closeAll);
 
     const cartBtn = document.getElementById('kbCartOpenBtn');
-    if (cartBtn) {
-      cartBtn.addEventListener('click', () => {
-        closeAll();
-        backdrop.classList.add('open');
-        cartDrawer.classList.add('open');
-      });
-    }
+    const floatCartBtn = document.getElementById('kbFloatingCartBtn');
+    const openCartDrawer = () => {
+      closeAll();
+      backdrop.classList.add('open');
+      cartDrawer.classList.add('open');
+    };
+    if (cartBtn) cartBtn.addEventListener('click', openCartDrawer);
+    if (floatCartBtn) floatCartBtn.addEventListener('click', openCartDrawer);
 
     const mobileOpen = document.getElementById('kbMobileMenuOpen');
     if (mobileOpen) {
@@ -518,6 +527,10 @@
 
     const badge = document.getElementById('kbCartBadge');
     if (badge) badge.textContent = totalCount;
+    const floatCount = document.getElementById('kbFloatCount');
+    if (floatCount) floatCount.textContent = totalCount;
+    const floatPrice = document.getElementById('kbFloatPrice');
+    if (floatPrice) floatPrice.textContent = formatTaka(subtotal);
 
     const freeShipBox = document.getElementById('kbFreeShipBox');
     if (freeShipBox) {
