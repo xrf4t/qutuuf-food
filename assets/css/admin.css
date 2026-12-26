@@ -6,11 +6,11 @@
   --ad-bg: #F8FAFC;
   --ad-card: #FFFFFF;
   --ad-border: #E2E8F0;
-  --ad-sidebar: #431407;
+  --ad-sidebar: #0B2E17;
   --ad-sidebar-hover: rgba(255, 255, 255, 0.1);
-  --ad-primary: #C2410C;
-  --ad-primary-dark: #9A3412;
-  --ad-accent: #1E3A8A;
+  --ad-primary: #15582D;
+  --ad-primary-dark: #0E3D1F;
+  --ad-accent: #F59E0B;
   --ad-text: #0F172A;
   --ad-muted: #64748B;
   --ad-success: #15803D;
@@ -43,7 +43,7 @@ button, input, select, textarea { font-family: inherit; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #431407 0%, #C2410C 60%, #FDBA74 100%);
+  background: linear-gradient(135deg, #0B2E17 0%, #15582D 60%, #4ADE80 100%);
   padding: 20px;
 }
 
@@ -87,12 +87,12 @@ button, input, select, textarea { font-family: inherit; }
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #EA580C, #FDBA74);
+  background: linear-gradient(135deg, #15582D, #4ADE80);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  color: #431407;
+  color: #fff;
 }
 
 .ad-nav {
@@ -197,7 +197,7 @@ button, input, select, textarea { font-family: inherit; }
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: #FFF7ED;
+  background: #EFF7F2;
   color: var(--ad-primary);
   display: flex;
   align-items: center;
@@ -294,7 +294,7 @@ button, input, select, textarea { font-family: inherit; }
   vertical-align: middle;
 }
 
-.ad-table tr:hover td { background: #FFFBF7; }
+.ad-table tr:hover td { background: #F7FBF8; }
 
 /* Badges & Buttons */
 .ad-badge {

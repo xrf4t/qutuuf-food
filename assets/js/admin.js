@@ -108,7 +108,7 @@
               <span>${esc(name)}</span><span>${cnt}টি পণ্য</span>
             </div>
             <div style="height:8px;background:#F1F5F9;border-radius:999px;overflow:hidden;">
-              <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#C2410C,#FB923C);"></div>
+              <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#15582D,#2E8B57);"></div>
             </div>
           </div>`;
       })

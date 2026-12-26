@@ -262,7 +262,7 @@
                   ${logoSvg(true)}
                   <span class="kb-logo-text">
                     <span class="kb-logo-title" style="color:#fff;">${CONFIG.brand}</span>
-                    <span class="kb-logo-sub" style="color:#FED7AA;">${CONFIG.tagline}</span>
+                    <span class="kb-logo-sub" style="color:#D4E5DA;">${CONFIG.tagline}</span>
                   </span>
                 </a>
                 <p>
