@@ -6,11 +6,14 @@
   'use strict';
 
   const CONFIG = {
-    brand: 'karonbazar.com',
-    brandBn: 'কারওয়ান বাজার',
-    tagline: 'খাঁটি অর্গানিক ফুড ও গ্রোসারি',
-    phone: '01911125266',
-    whatsapp: '8801911125266',
+    brand: 'Qutuuf',
+    brandBn: 'কুতুফ',
+    tagline: 'খাঁটি অর্গানিক ও প্রাকৃতিক খাদ্যপণ্য',
+    phone: '01783-365121',
+    phoneRaw: '01783365121',
+    whatsapp: '8801783365121',
+    email: 'order@qutuuf.com',
+    facebook: 'https://www.facebook.com/Qutuuf.Food',
     freeShippingMin: 1500,
     dhakaShipping: 80,
     outsideShipping: 150,
@@ -108,19 +111,10 @@
     toast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
   }
 
-  // ---------- Logo SVG ----------
+  // ---------- Logo ----------
   function logoSvg(light) {
-    const bg = light ? '#ffffff' : '#C2410C';
-    const fg = light ? '#C2410C' : '#ffffff';
-    const leaf = light ? '#FED7AA' : '#FED7AA';
-    return `
-      <svg width="42" height="42" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-        <rect width="48" height="48" rx="12" fill="${bg}"/>
-        <path d="M14 26C14 32.0751 18.4772 37 24 37C29.5228 37 34 32.0751 34 26H14Z" fill="${fg}"/>
-        <path d="M24 11C24 11 32 13 32 21C27.5 21 24 18 24 11Z" fill="${leaf}"/>
-        <path d="M24 14C24 14 16 15.5 16 23C20.5 23 24 20 24 14Z" fill="${fg}" opacity="0.9"/>
-      </svg>
-    `;
+    const border = light ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.08)';
+    return `<img src="assets/images/qutuuf-logo.jpg" alt="Qutuuf" style="width:44px;height:44px;border-radius:10px;object-fit:cover;background:#fff;border:1px solid ${border};flex-shrink:0;">`;
   }
 
   // ---------- Render Header & Footer ----------
@@ -174,7 +168,7 @@
                   </svg>
                   <span class="kb-cart-badge" id="kbCartBadge">0</span>
                 </button>
-                <a href="tel:${CONFIG.phone}" class="kb-call-pill">
+                <a href="tel:${CONFIG.phoneRaw}" class="kb-call-pill">
                   <span>CALL: ${CONFIG.phone}</span>
                 </a>
               </div>
@@ -231,12 +225,11 @@
                   </span>
                 </a>
                 <p>
-                  ${CONFIG.brand} বাংলাদেশের বিশ্বস্ত অনলাইন অর্গানিক ফুড ও গ্রোসারি শপ। আমরা বিশুদ্ধ মধু, খাঁটি ঘি, কোল্ড-প্রেসড তেল, প্রিমিয়াম খেজুর, বাদাম ও ভেষজ পণ্য সরাসরি আপনার দোরগোড়ায় পৌঁছে দিই।
+                  <strong>Qutuuf (কুতুফ)</strong> — খাঁটি ও প্রাকৃতিক খাদ্যপণ্যের বিশ্বস্ত ঠিকানা। তত্ত্বাবধায়ক: Ataur Rahman Bikrompuri। সরাসরি মাঠ ও খামার থেকে সংগৃহীত খেজুরের গুড়, সরিষা ফুলের মধু, খাঁটি ঘি, তেল, বাদাম ও মসলা সারা বাংলাদেশে পৌঁছে দিই।
                 </p>
                 <div class="kb-social-row">
-                  <a href="https://www.facebook.com" target="_blank" rel="noopener" class="kb-social-btn" aria-label="Facebook">f</a>
-                  <a href="https://x.com" target="_blank" rel="noopener" class="kb-social-btn" aria-label="X">𝕏</a>
-                  <a href="https://www.youtube.com" target="_blank" rel="noopener" class="kb-social-btn" aria-label="YouTube">▶</a>
+                  <a href="${CONFIG.facebook}" target="_blank" rel="noopener" class="kb-social-btn" aria-label="Facebook">f</a>
+                  <a href="mailto:${CONFIG.email}" class="kb-social-btn" aria-label="Email">@</a>
                   <a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" class="kb-social-btn" aria-label="WhatsApp">W</a>
                 </div>
               </div>
@@ -256,14 +249,15 @@
                   <li><a href="cart.html">শপিং কার্ট</a></li>
                   <li><a href="checkout.html">চেকআউট (ক্যাশ অন ডেলিভারি)</a></li>
                   <li><a href="shop.html">সকল পণ্য দেখুন</a></li>
-                  <li><a href="tel:${CONFIG.phone}">হেল্পলাইন: ${CONFIG.phone}</a></li>
+                  <li><a href="tel:${CONFIG.phoneRaw}">হেল্পলাইন: ${CONFIG.phone}</a></li>
+                  <li><a href="mailto:${CONFIG.email}">ইমেইল: ${CONFIG.email}</a></li>
                   <li><a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener">হোয়াটসঅ্যাপ অর্ডার</a></li>
                 </ul>
               </div>
             </div>
 
             <div class="kb-footer-bottom">
-              <div>Copyright &copy; 2026 <strong>${CONFIG.brand}</strong>. সর্বস্বত্ব সংরক্ষিত।</div>
+              <div>Copyright &copy; 2026 <strong>Qutuuf (qutuuf.com)</strong>. সর্বস্বত্ব সংরক্ষিত।</div>
               <div class="kb-payment-pills">
                 <span class="kb-pay-pill">Cash on Delivery</span>
                 <span class="kb-pay-pill">bKash</span>
@@ -309,7 +303,7 @@
         <a href="shop.html"><span>🛍️</span><span>শপ</span></a>
         <a href="my-account.html"><span>👤</span><span>লগইন</span></a>
         <a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener"><span>💬</span><span>চ্যাট</span></a>
-        <a href="tel:${CONFIG.phone}"><span>📞</span><span>ফোন</span></a>
+        <a href="tel:${CONFIG.phoneRaw}"><span>📞</span><span>ফোন</span></a>
       </nav>
 
       <!-- Slide-over Cart Drawer -->

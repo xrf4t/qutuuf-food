@@ -1,5 +1,5 @@
 /**
- * karonbazar.com — Admin Panel Frontend Controller
+ * Qutuuf — Admin Panel Frontend Controller
  */
 (function () {
   'use strict';
@@ -397,7 +397,7 @@
         <form id="adSettingsForm" style="display:grid;gap:14px;">
           <div>
             <label style="font-size:13px;font-weight:700;">হেল্পলাইন নম্বর</label>
-            <input type="text" id="stPhone" class="ad-input" value="${esc(s.phone || '01911125266')}">
+            <input type="text" id="stPhone" class="ad-input" value="${esc(s.phone || '01783-365121')}">
           </div>
           <div>
             <label style="font-size:13px;font-weight:700;">ফ্রি ডেলিভারি মিনিমাম অর্ডার (৳)</label>

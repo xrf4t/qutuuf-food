@@ -1,5 +1,5 @@
 """
-karonbazar.com — SQLite Database & Schema Initialization
+Qutuuf — SQLite Database & Schema Initialization
 """
 import hashlib
 import json
@@ -106,14 +106,14 @@ def init_db():
     if cur.execute("SELECT COUNT(*) FROM admin_users").fetchone()[0] == 0:
         cur.execute(
             "INSERT INTO admin_users (username, password_hash, full_name, role) VALUES (?, ?, ?, ?)",
-            ("admin", hash_password("admin123"), "Karwan Bazar Admin", "Super Admin"),
+            ("admin", hash_password("admin123"), "Qutuuf Admin", "Super Admin"),
         )
 
     # Default settings
     defaults = {
-        "brand": "karonbazar.com",
-        "phone": "01911125266",
-        "whatsapp": "8801911125266",
+        "brand": "Qutuuf",
+        "phone": "01783-365121",
+        "whatsapp": "8801783-365121",
         "free_shipping_min": "1500",
         "dhaka_shipping": "80",
         "outside_shipping": "150",
