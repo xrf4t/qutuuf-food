@@ -23,15 +23,21 @@
       <form id="adLoginForm" style="display:grid;gap:12px;">
         <div>
           <label style="display:block;font-size:13px;font-weight:700;margin-bottom:4px;">ইউজারনেম</label>
-          <input type="text" id="adUser" class="ad-input" placeholder="ইউজারনেম লিখুন" required>
+          <input type="text" id="adUser" class="ad-input" value="admin" placeholder="ইউজারনেম লিখুন" required>
         </div>
         <div>
           <label style="display:block;font-size:13px;font-weight:700;margin-bottom:4px;">পাসওয়ার্ড</label>
-          <input type="password" id="adPass" class="ad-input" placeholder="পাসওয়ার্ড লিখুন" required>
+          <div style="position:relative;">
+            <input type="password" id="adPass" class="ad-input" value="admin123" placeholder="পাসওয়ার্ড লিখুন" style="padding-right:42px;" required>
+            <button type="button" id="adTogglePass" aria-label="পাসওয়ার্ড দেখুন" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;padding:4px;">👁️</button>
+          </div>
         </div>
         <div id="adLoginErr" style="color:var(--ad-danger);font-size:13px;display:none;"></div>
-        <button type="submit" class="ad-btn ad-btn--primary" style="justify-content:center;padding:11px;">লগইন করুন</button>
+        <button type="submit" id="adLoginSubmitBtn" class="ad-btn ad-btn--primary" style="justify-content:center;padding:11px;">লগইন করুন</button>
       </form>
+      <div style="margin-top:12px;font-size:12.5px;color:var(--ad-muted);text-align:center;">
+        ডিফল্ট লগইন: <code>admin</code> / <code>admin123</code>
+      </div>
     </div>
   </div>
 

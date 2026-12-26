@@ -543,10 +543,25 @@
     };
   }
 
+  const togglePassBtn = document.getElementById('adTogglePass');
+  if (togglePassBtn) {
+    togglePassBtn.onclick = () => {
+      const passEl = document.getElementById('adPass');
+      const isHidden = passEl.type === 'password';
+      passEl.type = isHidden ? 'text' : 'password';
+      togglePassBtn.textContent = isHidden ? '🙈' : '👁️';
+    };
+  }
+
   document.getElementById('adLoginForm').onsubmit = async (e) => {
     e.preventDefault();
     const errEl = document.getElementById('adLoginErr');
+    const submitBtn = document.getElementById('adLoginSubmitBtn');
     errEl.style.display = 'none';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'লগইন হচ্ছে...';
+    }
     try {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
@@ -557,12 +572,17 @@
         })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Login failed');
+      if (!res.ok) throw new Error('ইউজারনেম বা পাসওয়ার্ড সঠিক নয়। ডিফল্ট: admin / admin123');
       setToken(data.token);
       showShell(data.user);
     } catch (err) {
       errEl.textContent = err.message;
       errEl.style.display = 'block';
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'লগইন করুন';
+      }
     }
   };
 
