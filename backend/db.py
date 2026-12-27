@@ -155,68 +155,6 @@ def init_db():
                 ),
             )
 
-    # Seed realistic sample orders if empty
-    if cur.execute("SELECT COUNT(*) FROM orders").fetchone()[0] == 0:
-        now = datetime.now()
-        sample_orders = [
-            (
-                "#KB-104821", "আরিফুল ইসলাম", "01711223344", "বাড়ি ১২, রোড ৫, ধানমন্ডি, ঢাকা",
-                "dhaka", 0, 1505, 1505, "Cash on Delivery", "Paid", "Delivered",
-                json.dumps([
-                    {"id": 101, "name": "ফ্রেশ ফোর্টিফাইড সয়াবিন তেল - ৫ লিটার", "qty": 1, "price": 1015},
-                    {"id": 31, "name": "ডাবর বিশুদ্ধ প্রাকৃতিক মধু - ৫০০ গ্রাম", "qty": 1, "price": 489},
-                ], ensure_ascii=False),
-                "বিকাল ৫টার পর কল দেবেন", (now - timedelta(days=5)).strftime("%Y-%m-%d %H:%M:%S")
-            ),
-            (
-                "#KB-104822", "নুসরাত জাহান", "01819334455", "সেক্টর ৭, উত্তরা, ঢাকা",
-                "dhaka", 80, 1155, 1235, "Cash on Delivery", "Unpaid", "Shipped",
-                json.dumps([
-                    {"id": 86, "name": "আড়ং ডেইরি বিশুদ্ধ ঘি - ২০০ গ্রাম", "qty": 1, "price": 390},
-                    {"id": 62, "name": "প্রিমিয়াম কালমি সাফাওয়ি খেজুর - ৫০০ গ্রাম", "qty": 1, "price": 765},
-                ], ensure_ascii=False),
-                "", (now - timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
-            ),
-            (
-                "#KB-104823", "তানভীর আহমেদ", "01912556677", "জিন্দাবাজার, সিলেট",
-                "outside", 150, 1240, 1390, "Cash on Delivery", "Unpaid", "Packaging",
-                json.dumps([
-                    {"id": 45, "name": "প্রিমিয়াম মরিয়ম খেজুর - ৫০০ গ্রাম", "qty": 1, "price": 860},
-                    {"id": 106, "name": "রাঁধুনি বিশুদ্ধ সরিষার তেল - ১ লিটার", "qty": 1, "price": 380},
-                ], ensure_ascii=False),
-                "", (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
-            ),
-            (
-                "#KB-104824", "ফারহানা আক্তার", "01611889900", "মিরপুর ১০, ঢাকা",
-                "dhaka", 0, 1735, 1735, "Cash on Delivery", "Unpaid", "Pending",
-                json.dumps([
-                    {"id": 1058, "name": "এসিআই পিওর প্রিমিয়াম ঘি - ৫০০ গ্রাম", "qty": 1, "price": 910},
-                    {"id": 66, "name": "আড়ং ডেইরি বিশুদ্ধ ঘি - ৪০০ গ্রাম", "qty": 1, "price": 825},
-                ], ensure_ascii=False),
-                "দ্রুত ডেলিভারি চাই", now.strftime("%Y-%m-%d %H:%M:%S")
-            ),
-        ]
-        for o in sample_orders:
-            cur.execute(
-                """
-                INSERT INTO orders (
-                    order_code, customer_name, phone, address, zone, shipping_fee,
-                    subtotal, total, payment_method, payment_status, status, items_json, note, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                o,
-            )
-            cur.execute(
-                """
-                INSERT INTO customers (name, phone, address, total_orders, total_spent, created_at)
-                VALUES (?, ?, ?, 1, ?, ?)
-                ON CONFLICT(phone) DO UPDATE SET
-                    total_orders = total_orders + 1,
-                    total_spent = total_spent + excluded.total_spent
-                """,
-                (o[1], o[2], o[3], o[7], o[13]),
-            )
-
     conn.commit()
     conn.close()
 

@@ -219,6 +219,11 @@
     currentOrderSearch = search;
     const data = await api(`/api/admin/orders?status=${encodeURIComponent(statusFilter)}&search=${encodeURIComponent(search)}`);
     const orders = data.orders;
+    if (statusFilter === 'all' && !search) {
+      const pendingCnt = orders.filter((o) => o.status === 'Pending').length;
+      const badge = document.getElementById('navPendingBadge');
+      if (badge) badge.textContent = pendingCnt;
+    }
 
     document.getElementById('admMainContent').innerHTML = `
       <div class="adm-panel">

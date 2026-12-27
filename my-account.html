@@ -55,6 +55,7 @@
           document.getElementById('kbLogoutBtn').onclick = () => {
             localStorage.removeItem(window.KB.CONFIG.userKey);
             renderAuth();
+            renderOrders();
           };
         } else {
           authBox.innerHTML = `
@@ -86,6 +87,7 @@
             );
             window.KB.showToast('সফলভাবে লগইন হয়েছে!');
             renderAuth();
+            renderOrders();
           };
         }
       }

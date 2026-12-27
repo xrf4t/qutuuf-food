@@ -22,10 +22,6 @@ CREATE TABLE customers (
             total_spent INTEGER DEFAULT 0,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
         );
-INSERT INTO "customers" VALUES(1,'আরিফুল ইসলাম','01711223344','','বাড়ি ১২, রোড ৫, ধানমন্ডি, ঢাকা',1,1505,'2026-12-21 18:10:34');
-INSERT INTO "customers" VALUES(2,'নুসরাত জাহান','01819334455','','সেক্টর ৭, উত্তরা, ঢাকা',1,1235,'2026-12-24 18:10:34');
-INSERT INTO "customers" VALUES(3,'তানভীর আহমেদ','01912556677','','জিন্দাবাজার, সিলেট',1,1390,'2026-12-25 18:10:34');
-INSERT INTO "customers" VALUES(4,'ফারহানা আক্তার','01611889900','','মিরপুর ১০, ঢাকা',1,1735,'2026-12-26 18:10:34');
 CREATE TABLE orders (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             order_code TEXT UNIQUE NOT NULL,
@@ -43,10 +39,6 @@ CREATE TABLE orders (
             note TEXT DEFAULT '',
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
         );
-INSERT INTO "orders" VALUES(1,'#KB-104821','আরিফুল ইসলাম','01711223344','বাড়ি ১২, রোড ৫, ধানমন্ডি, ঢাকা','dhaka',0,1505,1505,'Cash on Delivery','Paid','Delivered','[{"id": 101, "name": "ফ্রেশ ফোর্টিফাইড সয়াবিন তেল - ৫ লিটার", "qty": 1, "price": 1015}, {"id": 31, "name": "ডাবর বিশুদ্ধ প্রাকৃতিক মধু - ৫০০ গ্রাম", "qty": 1, "price": 489}]','বিকাল ৫টার পর কল দেবেন','2026-12-21 18:10:34');
-INSERT INTO "orders" VALUES(2,'#KB-104822','নুসরাত জাহান','01819334455','সেক্টর ৭, উত্তরা, ঢাকা','dhaka',80,1155,1235,'Cash on Delivery','Unpaid','Shipped','[{"id": 86, "name": "আড়ং ডেইরি বিশুদ্ধ ঘি - ২০০ গ্রাম", "qty": 1, "price": 390}, {"id": 62, "name": "প্রিমিয়াম কালমি সাফাওয়ি খেজুর - ৫০০ গ্রাম", "qty": 1, "price": 765}]','','2026-12-24 18:10:34');
-INSERT INTO "orders" VALUES(3,'#KB-104823','তানভীর আহমেদ','01912556677','জিন্দাবাজার, সিলেট','outside',150,1240,1390,'Cash on Delivery','Unpaid','Packaging','[{"id": 45, "name": "প্রিমিয়াম মরিয়ম খেজুর - ৫০০ গ্রাম", "qty": 1, "price": 860}, {"id": 106, "name": "রাঁধুনি বিশুদ্ধ সরিষার তেল - ১ লিটার", "qty": 1, "price": 380}]','','2026-12-25 18:10:34');
-INSERT INTO "orders" VALUES(4,'#KB-104824','ফারহানা আক্তার','01611889900','মিরপুর ১০, ঢাকা','dhaka',0,1735,1735,'Cash on Delivery','Unpaid','Pending','[{"id": 1058, "name": "এসিআই পিওর প্রিমিয়াম ঘি - ৫০০ গ্রাম", "qty": 1, "price": 910}, {"id": 66, "name": "আড়ং ডেইরি বিশুদ্ধ ঘি - ৪০০ গ্রাম", "qty": 1, "price": 825}]','দ্রুত ডেলিভারি চাই','2026-12-26 18:10:34');
 CREATE TABLE products (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,

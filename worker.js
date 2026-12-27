@@ -183,9 +183,9 @@ export default {
         const settingsRows = await env.DB.prepare("SELECT key, value FROM settings").all();
         const sMap = {};
         for (const r of settingsRows.results) sMap[r.key] = r.value;
-        const freeMin = Number(sMap.free_shipping_min || 1500);
-        const dhakaFee = Number(sMap.dhaka_shipping || 80);
-        const outsideFee = Number(sMap.outside_shipping || 150);
+        const freeMin = Number(sMap.free_shipping_min ?? 1500);
+        const dhakaFee = Number(sMap.dhaka_shipping ?? 80);
+        const outsideFee = Number(sMap.outside_shipping ?? 150);
 
         const shipping_fee = subtotal >= freeMin ? 0 : zone === "dhaka" ? dhakaFee : outsideFee;
         const total = subtotal + shipping_fee;
@@ -364,7 +364,35 @@ export default {
           return json({ order: rowToOrder(updated) });
         }
         if (method === "DELETE") {
+          const existing = await env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(oid).first();
+          if (!existing) return json({ error: "Order not found" }, 404);
+          if (existing.status !== "Cancelled") {
+            const items = safeJsonParse(existing.items_json, []);
+            for (const item of items) {
+              const qty = Math.max(0, Math.floor(Number(item.qty || 0)));
+              const pid = Number(item.id);
+              if (pid > 0 && qty > 0) {
+                await env.DB.prepare(
+                  "UPDATE products SET stock_qty = stock_qty + ?, in_stock = 1 WHERE id = ?"
+                )
+                  .bind(qty, pid)
+                  .run();
+              }
+            }
+          }
           await env.DB.prepare("DELETE FROM orders WHERE id = ?").bind(oid).run();
+          const remaining = await env.DB.prepare(
+            "SELECT COUNT(*) AS cnt, COALESCE(SUM(total), 0) AS spent FROM orders WHERE phone = ?"
+          )
+            .bind(existing.phone)
+            .first();
+          if (!remaining || remaining.cnt === 0) {
+            await env.DB.prepare("DELETE FROM customers WHERE phone = ?").bind(existing.phone).run();
+          } else {
+            await env.DB.prepare("UPDATE customers SET total_orders = ?, total_spent = ? WHERE phone = ?")
+              .bind(remaining.cnt, remaining.spent, existing.phone)
+              .run();
+          }
           return json({ ok: true });
         }
       }

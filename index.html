@@ -226,13 +226,28 @@
       setInterval(() => goSlide(slideIdx + 1), 6500);
 
       // Categories
-      document.getElementById('kbCategoryGrid').innerHTML = window.KB.CATEGORIES.map(
-        (c) => `
-          <a href="shop.html?category=${c.slug}" class="kb-cat-card">
-            <img src="${c.img}" alt="${c.name}" loading="lazy">
-            <span>${c.name}</span>
-          </a>`
-      ).join('');
+      const catGrid = document.getElementById('kbCategoryGrid');
+      let catOffset = 0;
+      function renderCategories() {
+        const cats = window.KB.CATEGORIES;
+        const rotated = cats.slice(catOffset).concat(cats.slice(0, catOffset));
+        catGrid.innerHTML = rotated.map(
+          (c) => `
+            <a href="shop.html?category=${c.slug}" class="kb-cat-card">
+              <img src="${c.img}" alt="${c.name}" loading="lazy">
+              <span>${c.name}</span>
+            </a>`
+        ).join('');
+      }
+      renderCategories();
+      document.getElementById('kbCatPrev').onclick = () => {
+        catOffset = (catOffset - 1 + window.KB.CATEGORIES.length) % window.KB.CATEGORIES.length;
+        renderCategories();
+      };
+      document.getElementById('kbCatNext').onclick = () => {
+        catOffset = (catOffset + 1) % window.KB.CATEGORIES.length;
+        renderCategories();
+      };
 
       // Top Selling Products (4 featured items)
       const topIds = [101, 86, 31, 62];
