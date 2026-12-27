@@ -22,9 +22,15 @@
     { slug: 'dates', name: 'খেজুর' }
   ];
 
-  function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
-  function setToken(t) { localStorage.setItem(TOKEN_KEY, t); }
-  function clearToken() { localStorage.removeItem(TOKEN_KEY); }
+  function getToken() {
+    try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
+  }
+  function setToken(t) {
+    try { localStorage.setItem(TOKEN_KEY, t); } catch {}
+  }
+  function clearToken() {
+    try { localStorage.removeItem(TOKEN_KEY); } catch {}
+  }
 
   function fmt(n) { return '৳ ' + Number(n || 0).toLocaleString('en-US'); }
   function esc(s) {
@@ -83,12 +89,26 @@
       settings: 'স্টোর সেটিংস'
     };
     document.getElementById('adPageTitle').textContent = titles[tab] || 'অ্যাডমিন';
+    const mainEl = document.getElementById('adMainContent');
+    if (mainEl) {
+      mainEl.innerHTML = `<div class="ad-panel" style="text-align:center;padding:36px;color:var(--ad-muted);">ডাটা লোড হচ্ছে...</div>`;
+    }
 
-    if (tab === 'dashboard') await renderDashboard();
-    else if (tab === 'orders') await renderOrders();
-    else if (tab === 'products') await renderProducts();
-    else if (tab === 'customers') await renderCustomers();
-    else if (tab === 'settings') await renderSettings();
+    try {
+      if (tab === 'dashboard') await renderDashboard();
+      else if (tab === 'orders') await renderOrders();
+      else if (tab === 'products') await renderProducts();
+      else if (tab === 'customers') await renderCustomers();
+      else if (tab === 'settings') await renderSettings();
+    } catch (err) {
+      if (err.message !== 'Unauthorized' && mainEl) {
+        mainEl.innerHTML = `
+          <div class="ad-panel" style="text-align:center;padding:36px;">
+            <p style="color:var(--ad-danger);font-weight:700;margin:0 0 12px;">তথ্য লোড করতে সমস্যা হয়েছে: ${esc(err.message)}</p>
+            <button type="button" class="ad-btn ad-btn--primary" onclick="window.KB_ADMIN.loadTab('${esc(tab)}')">আবার চেষ্টা করুন</button>
+          </div>`;
+      }
+    }
   }
 
   // ---------- 1. Dashboard ----------
