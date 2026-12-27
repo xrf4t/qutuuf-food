@@ -76,9 +76,18 @@
               CONFIG.phoneRaw = d.settings.phone.replace(/[^0-9+]/g, '');
             }
             if (d.settings.whatsapp) CONFIG.whatsapp = d.settings.whatsapp.replace(/[^0-9]/g, '');
-            if (d.settings.free_shipping_min) CONFIG.freeShippingMin = Number(d.settings.free_shipping_min) || 1500;
-            if (d.settings.dhaka_shipping) CONFIG.dhakaShipping = Number(d.settings.dhaka_shipping) || 80;
-            if (d.settings.outside_shipping) CONFIG.outsideShipping = Number(d.settings.outside_shipping) || 150;
+            if (d.settings.free_shipping_min !== undefined && d.settings.free_shipping_min !== '') {
+              const v = Number(d.settings.free_shipping_min);
+              if (Number.isFinite(v) && v >= 0) CONFIG.freeShippingMin = v;
+            }
+            if (d.settings.dhaka_shipping !== undefined && d.settings.dhaka_shipping !== '') {
+              const v = Number(d.settings.dhaka_shipping);
+              if (Number.isFinite(v) && v >= 0) CONFIG.dhakaShipping = v;
+            }
+            if (d.settings.outside_shipping !== undefined && d.settings.outside_shipping !== '') {
+              const v = Number(d.settings.outside_shipping);
+              if (Number.isFinite(v) && v >= 0) CONFIG.outsideShipping = v;
+            }
           }
         })
         .catch(() => {})
@@ -477,10 +486,16 @@
       showToast(`"${product.name}" বর্তমানে স্টকে নেই`);
       return;
     }
+    const maxStock = typeof product.stock_qty === 'number' ? product.stock_qty : Infinity;
     const cart = getCart();
     const existing = cart.find((item) => item.id === product.id);
+    const nextQty = (existing ? existing.qty : 0) + qty;
+    if (nextQty > maxStock) {
+      showToast(`"${product.name}" সর্বোচ্চ ${maxStock}টি অর্ডার করা যাবে`);
+      return;
+    }
     if (existing) {
-      existing.qty += qty;
+      existing.qty = nextQty;
     } else {
       cart.push({ id: product.id, qty });
     }
@@ -501,6 +516,12 @@
     let cart = getCart();
     const item = cart.find((i) => i.id === Number(productId));
     if (!item) return;
+    const product = getProductById(productId);
+    const maxStock = product && typeof product.stock_qty === 'number' ? product.stock_qty : Infinity;
+    if (delta > 0 && item.qty + delta > maxStock) {
+      showToast(`সর্বোচ্চ ${maxStock}টি স্টকে আছে`);
+      return;
+    }
     item.qty += delta;
     if (item.qty <= 0) {
       cart = cart.filter((i) => i.id !== Number(productId));
@@ -685,6 +706,11 @@
       }
     };
     document.getElementById('kbQuickPlus').onclick = () => {
+      const maxStock = typeof product.stock_qty === 'number' ? product.stock_qty : Infinity;
+      if (currentQty >= maxStock) {
+        showToast(`সর্বোচ্চ ${maxStock}টি স্টকে আছে`);
+        return;
+      }
       currentQty++;
       document.getElementById('kbQuickQtyVal').textContent = currentQty;
       document.getElementById('kbQuickQtyDisp').textContent = currentQty;

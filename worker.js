@@ -158,15 +158,20 @@ export default {
         }
 
         const zone = data.zone === "outside" ? "outside" : "dhaka";
-        const verifiedItems = [];
-        let subtotal = 0;
-
+        const aggregated = new Map();
         for (const item of rawItems) {
           const pid = Number(item.id);
           const qty = Math.floor(Number(item.qty));
           if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(qty) || qty <= 0) {
             return json({ error: "Invalid product ID or quantity." }, 400);
           }
+          aggregated.set(pid, (aggregated.get(pid) || 0) + qty);
+        }
+
+        const verifiedItems = [];
+        let subtotal = 0;
+
+        for (const [pid, qty] of aggregated.entries()) {
           const prod = await env.DB.prepare("SELECT id, name, price, in_stock, stock_qty FROM products WHERE id = ?")
             .bind(pid)
             .first();
@@ -355,11 +360,71 @@ export default {
           const data = await request.json().catch(() => ({}));
           const existing = await env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(oid).first();
           if (!existing) return json({ error: "Order not found" }, 404);
-          const status = String(data.status || existing.status);
-          const payment_status = String(data.payment_status || existing.payment_status);
+          const allowedStatuses = ["Pending", "Packaging", "Shipped", "Delivered", "Cancelled"];
+          const allowedPaymentStatuses = ["Unpaid", "Paid"];
+          const status = data.status !== undefined ? String(data.status) : existing.status;
+          const payment_status = data.payment_status !== undefined ? String(data.payment_status) : existing.payment_status;
+          if (!allowedStatuses.includes(status)) {
+            return json({ error: "Invalid order status" }, 400);
+          }
+          if (!allowedPaymentStatuses.includes(payment_status)) {
+            return json({ error: "Invalid payment status" }, 400);
+          }
+
+          const items = safeJsonParse(existing.items_json, []);
+          if (existing.status !== "Cancelled" && status === "Cancelled") {
+            for (const item of items) {
+              const qty = Math.max(0, Math.floor(Number(item.qty || 0)));
+              const pid = Number(item.id);
+              if (pid > 0 && qty > 0) {
+                await env.DB.prepare(
+                  "UPDATE products SET stock_qty = stock_qty + ?, in_stock = 1 WHERE id = ?"
+                )
+                  .bind(qty, pid)
+                  .run();
+              }
+            }
+          } else if (existing.status === "Cancelled" && status !== "Cancelled") {
+            for (const item of items) {
+              const qty = Math.max(0, Math.floor(Number(item.qty || 0)));
+              const pid = Number(item.id);
+              if (pid > 0 && qty > 0) {
+                const prod = await env.DB.prepare("SELECT name, in_stock, stock_qty FROM products WHERE id = ?").bind(pid).first();
+                if (!prod || !prod.in_stock || prod.stock_qty < qty) {
+                  return json({ error: `"${prod ? prod.name : "#" + pid}" পর্যাপ্ত স্টকে নেই।` }, 400);
+                }
+              }
+            }
+            for (const item of items) {
+              const qty = Math.max(0, Math.floor(Number(item.qty || 0)));
+              const pid = Number(item.id);
+              if (pid > 0 && qty > 0) {
+                await env.DB.prepare(
+                  "UPDATE products SET stock_qty = MAX(0, stock_qty - ?), in_stock = CASE WHEN stock_qty - ? <= 0 THEN 0 ELSE 1 END WHERE id = ?"
+                )
+                  .bind(qty, qty, pid)
+                  .run();
+              }
+            }
+          }
+
           await env.DB.prepare("UPDATE orders SET status = ?, payment_status = ? WHERE id = ?")
             .bind(status, payment_status, oid)
             .run();
+
+          if (existing.status !== status) {
+            const custTotals = await env.DB.prepare(
+              "SELECT COUNT(*) AS cnt, COALESCE(SUM(CASE WHEN status != 'Cancelled' THEN total ELSE 0 END), 0) AS spent FROM orders WHERE phone = ?"
+            )
+              .bind(existing.phone)
+              .first();
+            if (custTotals && custTotals.cnt > 0) {
+              await env.DB.prepare("UPDATE customers SET total_orders = ?, total_spent = ? WHERE phone = ?")
+                .bind(custTotals.cnt, custTotals.spent, existing.phone)
+                .run();
+            }
+          }
+
           const updated = await env.DB.prepare("SELECT * FROM orders WHERE id = ?").bind(oid).first();
           return json({ order: rowToOrder(updated) });
         }
@@ -382,7 +447,7 @@ export default {
           }
           await env.DB.prepare("DELETE FROM orders WHERE id = ?").bind(oid).run();
           const remaining = await env.DB.prepare(
-            "SELECT COUNT(*) AS cnt, COALESCE(SUM(total), 0) AS spent FROM orders WHERE phone = ?"
+            "SELECT COUNT(*) AS cnt, COALESCE(SUM(CASE WHEN status != 'Cancelled' THEN total ELSE 0 END), 0) AS spent FROM orders WHERE phone = ?"
           )
             .bind(existing.phone)
             .first();
@@ -490,6 +555,8 @@ export default {
           return json({ product: rowToProduct(updated) });
         }
         if (method === "DELETE") {
+          const existing = await env.DB.prepare("SELECT id FROM products WHERE id = ?").bind(pid).first();
+          if (!existing) return json({ error: "Product not found" }, 404);
           await env.DB.prepare("DELETE FROM products WHERE id = ?").bind(pid).run();
           return json({ ok: true });
         }

@@ -197,7 +197,7 @@
               <tr><th>অর্ডার আইডি</th><th>কাস্টমার</th><th>ফোন</th><th>মোট</th><th>পেমেন্ট</th><th>স্ট্যাটাস</th></tr>
             </thead>
             <tbody>
-              ${data.recent_orders.map((o) => `
+              ${data.recent_orders.length ? data.recent_orders.map((o) => `
                 <tr>
                   <td><strong>${esc(o.order_code)}</strong></td>
                   <td>${esc(o.customer_name)}</td>
@@ -205,7 +205,7 @@
                   <td><strong>${fmt(o.total)}</strong></td>
                   <td><span class="adm-badge adm-badge--${o.payment_status}">${o.payment_status}</span></td>
                   <td><span class="adm-badge adm-badge--${o.status}">${o.status}</span></td>
-                </tr>`).join('')}
+                </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--adm-muted);">কোনো অর্ডার নেই</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -448,14 +448,14 @@
           <table class="adm-table">
             <thead><tr><th>নাম</th><th>মোবাইল</th><th>ঠিকানা</th><th>মোট অর্ডার</th><th>মোট খরচ</th></tr></thead>
             <tbody>
-              ${data.customers.map((c) => `
+              ${data.customers.length ? data.customers.map((c) => `
                 <tr>
                   <td><strong>${esc(c.name)}</strong></td>
                   <td>${esc(c.phone)}</td>
                   <td>${esc(c.address)}</td>
                   <td>${c.total_orders}</td>
                   <td><strong style="color:var(--adm-primary);">${fmt(c.total_spent)}</strong></td>
-                </tr>`).join('')}
+                </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--adm-muted);">কোনো কাস্টমার পাওয়া যায়নি</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -528,6 +528,11 @@
         if (status) body.status = status;
         if (payment_status) body.payment_status = payment_status;
         await api(`/api/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+        if (status) {
+          const allOrd = await api('/api/admin/orders?status=Pending').catch(() => null);
+          const badge = document.getElementById('navPendingBadge');
+          if (allOrd && badge) badge.textContent = allOrd.orders.length;
+        }
         if (currentTab === 'orders') renderOrders(currentOrderStatus, currentOrderSearch);
       } catch (err) {
         alert(err.message);
