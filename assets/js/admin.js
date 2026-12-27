@@ -53,34 +53,34 @@
   }
 
   function showLogin() {
-    document.getElementById('adLoginView').style.display = 'flex';
-    document.getElementById('adShell').style.display = 'none';
+    document.getElementById('admLoginView').style.display = 'flex';
+    document.getElementById('admShell').style.display = 'none';
   }
 
   function showShell(user) {
-    document.getElementById('adLoginView').style.display = 'none';
-    document.getElementById('adShell').style.display = 'flex';
-    if (user) document.getElementById('adAdminName').textContent = user.full_name || user.username;
+    document.getElementById('admLoginView').style.display = 'none';
+    document.getElementById('admShell').style.display = 'flex';
+    if (user) document.getElementById('admAdminName').textContent = user.full_name || user.username;
     loadTab(currentTab);
   }
 
   function openModal(html) {
-    document.getElementById('adModalBox').innerHTML = html;
-    document.getElementById('adModalBackdrop').classList.add('open');
+    document.getElementById('admModalBox').innerHTML = html;
+    document.getElementById('admModalBackdrop').classList.add('open');
   }
 
   function closeModal() {
-    document.getElementById('adModalBackdrop').classList.remove('open');
+    document.getElementById('admModalBackdrop').classList.remove('open');
   }
 
-  document.getElementById('adModalBackdrop').addEventListener('click', (e) => {
-    if (e.target.id === 'adModalBackdrop') closeModal();
+  document.getElementById('admModalBackdrop').addEventListener('click', (e) => {
+    if (e.target.id === 'admModalBackdrop') closeModal();
   });
 
   // ---------- Tab Router ----------
   async function loadTab(tab) {
     currentTab = tab;
-    document.querySelectorAll('.ad-nav-btn[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.adm-nav-btn[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     const titles = {
       dashboard: 'ড্যাশবোর্ড ওভারভিউ',
       orders: 'অর্ডার ম্যানেজমেন্ট',
@@ -88,10 +88,10 @@
       customers: 'কাস্টমার তালিকা',
       settings: 'স্টোর সেটিংস'
     };
-    document.getElementById('adPageTitle').textContent = titles[tab] || 'অ্যাডমিন';
-    const mainEl = document.getElementById('adMainContent');
+    document.getElementById('admPageTitle').textContent = titles[tab] || 'অ্যাডমিন';
+    const mainEl = document.getElementById('admMainContent');
     if (mainEl) {
-      mainEl.innerHTML = `<div class="ad-panel" style="text-align:center;padding:36px;color:var(--ad-muted);">ডাটা লোড হচ্ছে...</div>`;
+      mainEl.innerHTML = `<div class="adm-panel" style="text-align:center;padding:36px;color:var(--adm-muted);">ডাটা লোড হচ্ছে...</div>`;
     }
 
     try {
@@ -103,9 +103,9 @@
     } catch (err) {
       if (err.message !== 'Unauthorized' && mainEl) {
         mainEl.innerHTML = `
-          <div class="ad-panel" style="text-align:center;padding:36px;">
-            <p style="color:var(--ad-danger);font-weight:700;margin:0 0 12px;">তথ্য লোড করতে সমস্যা হয়েছে: ${esc(err.message)}</p>
-            <button type="button" class="ad-btn ad-btn--primary" onclick="window.KB_ADMIN.loadTab('${esc(tab)}')">আবার চেষ্টা করুন</button>
+          <div class="adm-panel" style="text-align:center;padding:36px;">
+            <p style="color:var(--adm-danger);font-weight:700;margin:0 0 12px;">তথ্য লোড করতে সমস্যা হয়েছে: ${esc(err.message)}</p>
+            <button type="button" class="adm-btn adm-btn--primary" onclick="window.KB_ADMIN.loadTab('${esc(tab)}')">আবার চেষ্টা করুন</button>
           </div>`;
       }
     }
@@ -134,65 +134,65 @@
       })
       .join('');
 
-    document.getElementById('adMainContent').innerHTML = `
-      <div class="ad-kpi-grid">
-        <div class="ad-kpi-card">
-          <div class="ad-kpi-top"><span class="ad-kpi-icon">💰</span><span class="ad-badge ad-badge--Delivered">+১২.৫%</span></div>
-          <div class="ad-kpi-val">${fmt(k.total_revenue)}</div>
-          <div class="ad-kpi-label">মোট বিক্রি (Revenue)</div>
+    document.getElementById('admMainContent').innerHTML = `
+      <div class="adm-kpi-grid">
+        <div class="adm-kpi-card">
+          <div class="adm-kpi-top"><span class="adm-kpi-icon">💰</span><span class="adm-badge adm-badge--Delivered">+১২.৫%</span></div>
+          <div class="adm-kpi-val">${fmt(k.total_revenue)}</div>
+          <div class="adm-kpi-label">মোট বিক্রি (Revenue)</div>
         </div>
-        <div class="ad-kpi-card">
-          <div class="ad-kpi-top"><span class="ad-kpi-icon">📦</span><span class="ad-badge ad-badge--Shipped">${sb.Pending} নতুন</span></div>
-          <div class="ad-kpi-val">${k.total_orders}</div>
-          <div class="ad-kpi-label">মোট অর্ডার</div>
+        <div class="adm-kpi-card">
+          <div class="adm-kpi-top"><span class="adm-kpi-icon">📦</span><span class="adm-badge adm-badge--Shipped">${sb.Pending} নতুন</span></div>
+          <div class="adm-kpi-val">${k.total_orders}</div>
+          <div class="adm-kpi-label">মোট অর্ডার</div>
         </div>
-        <div class="ad-kpi-card">
-          <div class="ad-kpi-top"><span class="ad-kpi-icon">🛒</span><span class="ad-badge ad-badge--Pending">${k.out_of_stock} স্টক আউট</span></div>
-          <div class="ad-kpi-val">${k.total_products}</div>
-          <div class="ad-kpi-label">মোট পণ্য</div>
+        <div class="adm-kpi-card">
+          <div class="adm-kpi-top"><span class="adm-kpi-icon">🛒</span><span class="adm-badge adm-badge--Pending">${k.out_of_stock} স্টক আউট</span></div>
+          <div class="adm-kpi-val">${k.total_products}</div>
+          <div class="adm-kpi-label">মোট পণ্য</div>
         </div>
-        <div class="ad-kpi-card">
-          <div class="ad-kpi-top"><span class="ad-kpi-icon">👥</span><span class="ad-badge ad-badge--Delivered">Active</span></div>
-          <div class="ad-kpi-val">${k.total_customers}</div>
-          <div class="ad-kpi-label">মোট কাস্টমার</div>
+        <div class="adm-kpi-card">
+          <div class="adm-kpi-top"><span class="adm-kpi-icon">👥</span><span class="adm-badge adm-badge--Delivered">Active</span></div>
+          <div class="adm-kpi-val">${k.total_customers}</div>
+          <div class="adm-kpi-label">মোট কাস্টমার</div>
         </div>
       </div>
 
       <!-- 6amMart Style Order Lifecycle Strip -->
-      <div class="ad-status-strip">
-        <div class="ad-status-tile"><span>Pending</span><strong style="color:var(--ad-warn);">${sb.Pending}</strong></div>
-        <div class="ad-status-tile"><span>Packaging</span><strong style="color:#3730A3;">${sb.Packaging}</strong></div>
-        <div class="ad-status-tile"><span>Shipped</span><strong style="color:var(--ad-info);">${sb.Shipped}</strong></div>
-        <div class="ad-status-tile"><span>Delivered</span><strong style="color:var(--ad-success);">${sb.Delivered}</strong></div>
-        <div class="ad-status-tile"><span>Cancelled</span><strong style="color:var(--ad-danger);">${sb.Cancelled}</strong></div>
-        <div class="ad-status-tile"><span>Unpaid COD</span><strong style="color:var(--ad-primary);">${k.unpaid_orders}</strong></div>
+      <div class="adm-status-strip">
+        <div class="adm-status-tile"><span>Pending</span><strong style="color:var(--adm-warn);">${sb.Pending}</strong></div>
+        <div class="adm-status-tile"><span>Packaging</span><strong style="color:#3730A3;">${sb.Packaging}</strong></div>
+        <div class="adm-status-tile"><span>Shipped</span><strong style="color:var(--adm-info);">${sb.Shipped}</strong></div>
+        <div class="adm-status-tile"><span>Delivered</span><strong style="color:var(--adm-success);">${sb.Delivered}</strong></div>
+        <div class="adm-status-tile"><span>Cancelled</span><strong style="color:var(--adm-danger);">${sb.Cancelled}</strong></div>
+        <div class="adm-status-tile"><span>Unpaid COD</span><strong style="color:var(--adm-primary);">${k.unpaid_orders}</strong></div>
       </div>
 
-      <div class="ad-grid-2">
-        <div class="ad-panel" style="margin-bottom:0;">
-          <div class="ad-panel-head"><h2>ক্যাটাগরি অনুযায়ী পণ্য</h2></div>
+      <div class="adm-grid-2">
+        <div class="adm-panel" style="margin-bottom:0;">
+          <div class="adm-panel-head"><h2>ক্যাটাগরি অনুযায়ী পণ্য</h2></div>
           ${catBars}
         </div>
-        <div class="ad-panel" style="margin-bottom:0;">
-          <div class="ad-panel-head"><h2>সর্বাধিক বিক্রিত পণ্য</h2></div>
+        <div class="adm-panel" style="margin-bottom:0;">
+          <div class="adm-panel-head"><h2>সর্বাধিক বিক্রিত পণ্য</h2></div>
           ${data.top_products.length ? data.top_products.map((tp) => `
             <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #F1F5F9;">
               <div>
                 <div style="font-weight:700;font-size:13.5px;">${esc(tp.name)}</div>
-                <div style="font-size:12px;color:var(--ad-muted);">${tp.qty}টি বিক্রি</div>
+                <div style="font-size:12px;color:var(--adm-muted);">${tp.qty}টি বিক্রি</div>
               </div>
-              <strong style="color:var(--ad-primary);">${fmt(tp.revenue)}</strong>
-            </div>`).join('') : '<p style="color:var(--ad-muted);">তথ্য নেই</p>'}
+              <strong style="color:var(--adm-primary);">${fmt(tp.revenue)}</strong>
+            </div>`).join('') : '<p style="color:var(--adm-muted);">তথ্য নেই</p>'}
         </div>
       </div>
 
-      <div class="ad-panel" style="margin-top:20px;">
-        <div class="ad-panel-head">
+      <div class="adm-panel" style="margin-top:20px;">
+        <div class="adm-panel-head">
           <h2>সাম্প্রতিক অর্ডারসমূহ</h2>
-          <button type="button" class="ad-btn ad-btn--primary" onclick="window.KB_ADMIN.loadTab('orders')">সকল অর্ডার দেখুন</button>
+          <button type="button" class="adm-btn adm-btn--primary" onclick="window.KB_ADMIN.loadTab('orders')">সকল অর্ডার দেখুন</button>
         </div>
-        <div class="ad-table-wrap">
-          <table class="ad-table">
+        <div class="adm-table-wrap">
+          <table class="adm-table">
             <thead>
               <tr><th>অর্ডার আইডি</th><th>কাস্টমার</th><th>ফোন</th><th>মোট</th><th>পেমেন্ট</th><th>স্ট্যাটাস</th></tr>
             </thead>
@@ -203,8 +203,8 @@
                   <td>${esc(o.customer_name)}</td>
                   <td>${esc(o.phone)}</td>
                   <td><strong>${fmt(o.total)}</strong></td>
-                  <td><span class="ad-badge ad-badge--${o.payment_status}">${o.payment_status}</span></td>
-                  <td><span class="ad-badge ad-badge--${o.status}">${o.status}</span></td>
+                  <td><span class="adm-badge adm-badge--${o.payment_status}">${o.payment_status}</span></td>
+                  <td><span class="adm-badge adm-badge--${o.status}">${o.status}</span></td>
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -220,45 +220,45 @@
     const data = await api(`/api/admin/orders?status=${encodeURIComponent(statusFilter)}&search=${encodeURIComponent(search)}`);
     const orders = data.orders;
 
-    document.getElementById('adMainContent').innerHTML = `
-      <div class="ad-panel">
-        <div class="ad-panel-head">
+    document.getElementById('admMainContent').innerHTML = `
+      <div class="adm-panel">
+        <div class="adm-panel-head">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${['all', 'Pending', 'Packaging', 'Shipped', 'Delivered', 'Cancelled'].map((st) => `
-              <button type="button" class="ad-btn ${statusFilter === st ? 'ad-btn--primary' : 'ad-btn--ghost'}" onclick="window.KB_ADMIN.filterOrders('${st}')">
+              <button type="button" class="adm-btn ${statusFilter === st ? 'adm-btn--primary' : 'adm-btn--ghost'}" onclick="window.KB_ADMIN.filterOrders('${st}')">
                 ${st === 'all' ? 'সকল' : st}
               </button>`).join('')}
           </div>
-          <input type="text" id="adOrderSearch" class="ad-input" style="max-width:260px;" placeholder="আইডি, নাম বা ফোন দিয়ে খুঁজুন..." value="${esc(search)}">
+          <input type="text" id="admOrderSearch" class="adm-input" style="max-width:260px;" placeholder="আইডি, নাম বা ফোন দিয়ে খুঁজুন..." value="${esc(search)}">
         </div>
 
-        <div class="ad-table-wrap">
-          <table class="ad-table">
+        <div class="adm-table-wrap">
+          <table class="adm-table">
             <thead>
               <tr><th>অর্ডার আইডি</th><th>কাস্টমার ও ঠিকানা</th><th>পণ্যসমূহ</th><th>মোট</th><th>পেমেন্ট</th><th>স্ট্যাটাস পরিবর্তন</th><th>অ্যাকশন</th></tr>
             </thead>
             <tbody>
               ${orders.length ? orders.map((o) => `
                 <tr>
-                  <td><strong>${esc(o.order_code)}</strong><div style="font-size:11.5px;color:var(--ad-muted);">${esc(o.created_at)}</div></td>
-                  <td><strong>${esc(o.customer_name)}</strong> (${esc(o.phone)})<div style="font-size:12px;color:var(--ad-muted);max-width:220px;">${esc(o.address)}</div></td>
+                  <td><strong>${esc(o.order_code)}</strong><div style="font-size:11.5px;color:var(--adm-muted);">${esc(o.created_at)}</div></td>
+                  <td><strong>${esc(o.customer_name)}</strong> (${esc(o.phone)})<div style="font-size:12px;color:var(--adm-muted);max-width:220px;">${esc(o.address)}</div></td>
                   <td>${o.items.map((i) => `<div style="font-size:12.5px;">• ${esc(i.name)} × ${i.qty}</div>`).join('')}</td>
                   <td><strong>${fmt(o.total)}</strong></td>
                   <td>
-                    <select class="ad-input" style="padding:4px 8px;font-size:12px;width:auto;" onchange="window.KB_ADMIN.updateOrder(${o.id}, null, this.value)">
+                    <select class="adm-input" style="padding:4px 8px;font-size:12px;width:auto;" onchange="window.KB_ADMIN.updateOrder(${o.id}, null, this.value)">
                       <option value="Unpaid" ${o.payment_status === 'Unpaid' ? 'selected' : ''}>Unpaid</option>
                       <option value="Paid" ${o.payment_status === 'Paid' ? 'selected' : ''}>Paid</option>
                     </select>
                   </td>
                   <td>
-                    <select class="ad-input" style="padding:4px 8px;font-size:12px;width:auto;" onchange="window.KB_ADMIN.updateOrder(${o.id}, this.value, null)">
+                    <select class="adm-input" style="padding:4px 8px;font-size:12px;width:auto;" onchange="window.KB_ADMIN.updateOrder(${o.id}, this.value, null)">
                       ${['Pending', 'Packaging', 'Shipped', 'Delivered', 'Cancelled'].map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                     </select>
                   </td>
                   <td>
-                    <button type="button" class="ad-btn ad-btn--danger" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.deleteOrder(${o.id})">মুছুন</button>
+                    <button type="button" class="adm-btn adm-btn--danger" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.deleteOrder(${o.id})">মুছুন</button>
                   </td>
-                </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--ad-muted);">কোনো অর্ডার পাওয়া যায়নি</td></tr>'}
+                </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--adm-muted);">কোনো অর্ডার পাওয়া যায়নি</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -266,13 +266,13 @@
     `;
 
     let searchTimer = null;
-    const orderSearchEl = document.getElementById('adOrderSearch');
+    const orderSearchEl = document.getElementById('admOrderSearch');
     orderSearchEl.addEventListener('input', (e) => {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
         const val = e.target.value;
         renderOrders(statusFilter, val).then(() => {
-          const el = document.getElementById('adOrderSearch');
+          const el = document.getElementById('admOrderSearch');
           if (el) {
             el.focus();
             el.setSelectionRange(val.length, val.length);
@@ -294,15 +294,15 @@
       products = products.filter((p) => p.name.toLowerCase().includes(q));
     }
 
-    document.getElementById('adMainContent').innerHTML = `
-      <div class="ad-panel">
-        <div class="ad-panel-head">
-          <input type="text" id="adProdSearch" class="ad-input" style="max-width:300px;" placeholder="পণ্যের নাম দিয়ে খুঁজুন..." value="${esc(search)}">
-          <button type="button" class="ad-btn ad-btn--primary" onclick="window.KB_ADMIN.openProductModal()">+ নতুন পণ্য যোগ করুন</button>
+    document.getElementById('admMainContent').innerHTML = `
+      <div class="adm-panel">
+        <div class="adm-panel-head">
+          <input type="text" id="admProdSearch" class="adm-input" style="max-width:300px;" placeholder="পণ্যের নাম দিয়ে খুঁজুন..." value="${esc(search)}">
+          <button type="button" class="adm-btn adm-btn--primary" onclick="window.KB_ADMIN.openProductModal()">+ নতুন পণ্য যোগ করুন</button>
         </div>
 
-        <div class="ad-table-wrap">
-          <table class="ad-table">
+        <div class="adm-table-wrap">
+          <table class="adm-table">
             <thead>
               <tr><th>পণ্য</th><th>ক্যাটাগরি</th><th>দাম</th><th>রেগুলার দাম</th><th>স্টক</th><th>অ্যাকশন</th></tr>
             </thead>
@@ -311,18 +311,18 @@
                 <tr>
                   <td>
                     <div style="display:flex;align-items:center;gap:10px;">
-                      <img src="${esc(p.thumbnail)}" alt="" style="width:42px;height:42px;object-fit:contain;border:1px solid var(--ad-border);border-radius:8px;background:#fff;">
+                      <img src="${esc(p.thumbnail)}" alt="" style="width:42px;height:42px;object-fit:contain;border:1px solid var(--adm-border);border-radius:8px;background:#fff;">
                       <strong style="max-width:260px;">${esc(p.name)}</strong>
                     </div>
                   </td>
                   <td>${esc((p.categories || [])[0] || '')}</td>
-                  <td><strong style="color:var(--ad-primary);">${fmt(p.price)}</strong></td>
+                  <td><strong style="color:var(--adm-primary);">${fmt(p.price)}</strong></td>
                   <td>${fmt(p.regular_price)}</td>
-                  <td><span class="ad-badge ${p.stock_qty > 0 ? 'ad-badge--InStock' : 'ad-badge--OutOfStock'}">${p.stock_qty > 0 ? p.stock_qty + ' টি' : 'Out of Stock'}</span></td>
+                  <td><span class="adm-badge ${p.stock_qty > 0 ? 'adm-badge--InStock' : 'adm-badge--OutOfStock'}">${p.stock_qty > 0 ? p.stock_qty + ' টি' : 'Out of Stock'}</span></td>
                   <td>
                     <div style="display:flex;gap:6px;">
-                      <button type="button" class="ad-btn ad-btn--ghost" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.openProductModal(${p.id})">এডিট</button>
-                      <button type="button" class="ad-btn ad-btn--danger" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.deleteProduct(${p.id})">মুছুন</button>
+                      <button type="button" class="adm-btn adm-btn--ghost" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.openProductModal(${p.id})">এডিট</button>
+                      <button type="button" class="adm-btn adm-btn--danger" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.deleteProduct(${p.id})">মুছুন</button>
                     </div>
                   </td>
                 </tr>`).join('')}
@@ -333,12 +333,12 @@
     `;
 
     let prodTimer = null;
-    document.getElementById('adProdSearch').addEventListener('input', (e) => {
+    document.getElementById('admProdSearch').addEventListener('input', (e) => {
       clearTimeout(prodTimer);
       prodTimer = setTimeout(() => {
         const val = e.target.value;
         renderProducts(val).then(() => {
-          const el = document.getElementById('adProdSearch');
+          const el = document.getElementById('admProdSearch');
           if (el) {
             el.focus();
             el.setSelectionRange(val.length, val.length);
@@ -355,53 +355,53 @@
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <h3 style="margin:0;">${isEdit ? 'পণ্য আপডেট করুন' : 'নতুন পণ্য যোগ করুন'}</h3>
-        <button type="button" class="ad-btn ad-btn--ghost" onclick="window.KB_ADMIN.closeModal()">&times;</button>
+        <button type="button" class="adm-btn adm-btn--ghost" onclick="window.KB_ADMIN.closeModal()">&times;</button>
       </div>
-      <form id="adProdForm" style="display:grid;gap:12px;">
+      <form id="admProdForm" style="display:grid;gap:12px;">
         <div>
           <label style="font-size:13px;font-weight:700;">পণ্যের নাম *</label>
-          <input type="text" id="pmName" class="ad-input" value="${esc(isEdit ? p.name : '')}" required>
+          <input type="text" id="pmName" class="adm-input" value="${esc(isEdit ? p.name : '')}" required>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
             <label style="font-size:13px;font-weight:700;">বিক্রয় মূল্য (৳) *</label>
-            <input type="number" id="pmPrice" min="1" class="ad-input" value="${isEdit ? p.price : 350}" required>
+            <input type="number" id="pmPrice" min="1" class="adm-input" value="${isEdit ? p.price : 350}" required>
           </div>
           <div>
             <label style="font-size:13px;font-weight:700;">রেগুলার মূল্য (৳)</label>
-            <input type="number" id="pmRegPrice" min="0" class="ad-input" value="${isEdit ? p.regular_price : 400}">
+            <input type="number" id="pmRegPrice" min="0" class="adm-input" value="${isEdit ? p.regular_price : 400}">
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div>
             <label style="font-size:13px;font-weight:700;">ক্যাটাগরি</label>
-            <select id="pmCat" class="ad-input">
+            <select id="pmCat" class="adm-input">
               ${CATEGORIES.map((c) => `<option value="${c.slug}" ${c.slug === curSlug ? 'selected' : ''}>${c.name}</option>`).join('')}
             </select>
           </div>
           <div>
             <label style="font-size:13px;font-weight:700;">স্টক পরিমাণ</label>
-            <input type="number" id="pmStock" min="0" class="ad-input" value="${isEdit ? p.stock_qty : 50}">
+            <input type="number" id="pmStock" min="0" class="adm-input" value="${isEdit ? p.stock_qty : 50}">
           </div>
         </div>
         <div>
           <label style="font-size:13px;font-weight:700;">ছবির পাথ / URL</label>
-          <input type="text" id="pmThumb" class="ad-input" value="${esc(isEdit ? p.thumbnail : 'assets/images/Honey.webp')}">
+          <input type="text" id="pmThumb" class="adm-input" value="${esc(isEdit ? p.thumbnail : 'assets/images/Honey.webp')}">
         </div>
         <div>
           <label style="font-size:13px;font-weight:700;">সংক্ষিপ্ত বিবরণ</label>
-          <textarea id="pmShortDesc" class="ad-input" rows="2">${esc(isEdit ? p.short_description : '')}</textarea>
+          <textarea id="pmShortDesc" class="adm-input" rows="2">${esc(isEdit ? p.short_description : '')}</textarea>
         </div>
         <div>
           <label style="font-size:13px;font-weight:700;">বিস্তারিত বিবরণ</label>
-          <textarea id="pmDesc" class="ad-input" rows="3">${esc(isEdit ? p.description : '')}</textarea>
+          <textarea id="pmDesc" class="adm-input" rows="3">${esc(isEdit ? p.description : '')}</textarea>
         </div>
-        <div id="pmErr" style="color:var(--ad-danger);font-size:13px;display:none;"></div>
-        <button type="submit" class="ad-btn ad-btn--primary" style="justify-content:center;padding:11px;">${isEdit ? 'আপডেট সেভ করুন' : 'পণ্য যোগ করুন'}</button>
+        <div id="pmErr" style="color:var(--adm-danger);font-size:13px;display:none;"></div>
+        <button type="submit" class="adm-btn adm-btn--primary" style="justify-content:center;padding:11px;">${isEdit ? 'আপডেট সেভ করুন' : 'পণ্য যোগ করুন'}</button>
       </form>
     `);
 
-    document.getElementById('adProdForm').onsubmit = async (e) => {
+    document.getElementById('admProdForm').onsubmit = async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('pmErr');
       errEl.style.display = 'none';
@@ -436,11 +436,11 @@
   // ---------- 4. Customers ----------
   async function renderCustomers() {
     const data = await api('/api/admin/customers');
-    document.getElementById('adMainContent').innerHTML = `
-      <div class="ad-panel">
-        <div class="ad-panel-head"><h2>নিবন্ধিত ও অর্ডারকৃত কাস্টমার (${data.customers.length})</h2></div>
-        <div class="ad-table-wrap">
-          <table class="ad-table">
+    document.getElementById('admMainContent').innerHTML = `
+      <div class="adm-panel">
+        <div class="adm-panel-head"><h2>নিবন্ধিত ও অর্ডারকৃত কাস্টমার (${data.customers.length})</h2></div>
+        <div class="adm-table-wrap">
+          <table class="adm-table">
             <thead><tr><th>নাম</th><th>মোবাইল</th><th>ঠিকানা</th><th>মোট অর্ডার</th><th>মোট খরচ</th></tr></thead>
             <tbody>
               ${data.customers.map((c) => `
@@ -449,7 +449,7 @@
                   <td>${esc(c.phone)}</td>
                   <td>${esc(c.address)}</td>
                   <td>${c.total_orders}</td>
-                  <td><strong style="color:var(--ad-primary);">${fmt(c.total_spent)}</strong></td>
+                  <td><strong style="color:var(--adm-primary);">${fmt(c.total_spent)}</strong></td>
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -464,35 +464,35 @@
     const data = await res.json();
     const s = data.settings || {};
 
-    document.getElementById('adMainContent').innerHTML = `
-      <div class="ad-panel" style="max-width:560px;">
-        <div class="ad-panel-head"><h2>স্টোর ও ডেলিভারি সেটিংস</h2></div>
-        <form id="adSettingsForm" style="display:grid;gap:14px;">
+    document.getElementById('admMainContent').innerHTML = `
+      <div class="adm-panel" style="max-width:560px;">
+        <div class="adm-panel-head"><h2>স্টোর ও ডেলিভারি সেটিংস</h2></div>
+        <form id="admSettingsForm" style="display:grid;gap:14px;">
           <div>
             <label style="font-size:13px;font-weight:700;">হেল্পলাইন নম্বর</label>
-            <input type="text" id="stPhone" class="ad-input" value="${esc(s.phone || '01783-365121')}">
+            <input type="text" id="stPhone" class="adm-input" value="${esc(s.phone || '01783-365121')}">
           </div>
           <div>
             <label style="font-size:13px;font-weight:700;">ফ্রি ডেলিভারি মিনিমাম অর্ডার (৳)</label>
-            <input type="number" id="stFreeMin" class="ad-input" value="${esc(s.free_shipping_min || 1500)}">
+            <input type="number" id="stFreeMin" class="adm-input" value="${esc(s.free_shipping_min || 1500)}">
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div>
               <label style="font-size:13px;font-weight:700;">ঢাকার ভিতরে চার্জ (৳)</label>
-              <input type="number" id="stDhaka" class="ad-input" value="${esc(s.dhaka_shipping || 80)}">
+              <input type="number" id="stDhaka" class="adm-input" value="${esc(s.dhaka_shipping || 80)}">
             </div>
             <div>
               <label style="font-size:13px;font-weight:700;">ঢাকার বাইরে চার্জ (৳)</label>
-              <input type="number" id="stOutside" class="ad-input" value="${esc(s.outside_shipping || 150)}">
+              <input type="number" id="stOutside" class="adm-input" value="${esc(s.outside_shipping || 150)}">
             </div>
           </div>
-          <button type="submit" class="ad-btn ad-btn--primary" style="width:fit-content;">সেটিংস সেভ করুন</button>
-          <div id="stSavedMsg" style="color:var(--ad-success);font-weight:700;display:none;">সেটিংস সফলভাবে আপডেট হয়েছে!</div>
+          <button type="submit" class="adm-btn adm-btn--primary" style="width:fit-content;">সেটিংস সেভ করুন</button>
+          <div id="stSavedMsg" style="color:var(--adm-success);font-weight:700;display:none;">সেটিংস সফলভাবে আপডেট হয়েছে!</div>
         </form>
       </div>
     `;
 
-    document.getElementById('adSettingsForm').onsubmit = async (e) => {
+    document.getElementById('admSettingsForm').onsubmit = async (e) => {
       e.preventDefault();
       try {
         await api('/api/admin/settings', {
@@ -549,34 +549,34 @@
     }
   };
 
-  document.querySelectorAll('.ad-nav-btn[data-tab]').forEach((btn) => {
+  document.querySelectorAll('.adm-nav-btn[data-tab]').forEach((btn) => {
     btn.onclick = () => {
-      document.querySelector('.ad-sidebar').classList.remove('open');
+      document.querySelector('.adm-sidebar').classList.remove('open');
       loadTab(btn.dataset.tab);
     };
   });
 
-  const mobileMenuBtn = document.getElementById('adMobileMenuBtn');
+  const mobileMenuBtn = document.getElementById('admMobileMenuBtn');
   if (mobileMenuBtn) {
     mobileMenuBtn.onclick = () => {
-      document.querySelector('.ad-sidebar').classList.toggle('open');
+      document.querySelector('.adm-sidebar').classList.toggle('open');
     };
   }
 
-  const togglePassBtn = document.getElementById('adTogglePass');
+  const togglePassBtn = document.getElementById('admTogglePass');
   if (togglePassBtn) {
     togglePassBtn.onclick = () => {
-      const passEl = document.getElementById('adPass');
+      const passEl = document.getElementById('admPass');
       const isHidden = passEl.type === 'password';
       passEl.type = isHidden ? 'text' : 'password';
       togglePassBtn.textContent = isHidden ? '🙈' : '👁️';
     };
   }
 
-  document.getElementById('adLoginForm').onsubmit = async (e) => {
+  document.getElementById('admLoginForm').onsubmit = async (e) => {
     e.preventDefault();
-    const errEl = document.getElementById('adLoginErr');
-    const submitBtn = document.getElementById('adLoginSubmitBtn');
+    const errEl = document.getElementById('admLoginErr');
+    const submitBtn = document.getElementById('admLoginSubmitBtn');
     errEl.style.display = 'none';
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -587,8 +587,8 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: document.getElementById('adUser').value.trim(),
-          password: document.getElementById('adPass').value.trim()
+          username: document.getElementById('admUser').value.trim(),
+          password: document.getElementById('admPass').value.trim()
         })
       });
       const data = await res.json();
@@ -606,7 +606,7 @@
     }
   };
 
-  document.getElementById('adLogoutBtn').onclick = async () => {
+  document.getElementById('admLogoutBtn').onclick = async () => {
     await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
     clearToken();
     showLogin();

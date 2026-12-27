@@ -7,85 +7,85 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/admin.css?v=20261227">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=20261227b">
 </head>
 <body>
   <!-- Login Screen -->
-  <div id="adLoginView" class="ad-login-wrap">
-    <div class="ad-login-card">
+  <div id="admLoginView" class="adm-login-wrap">
+    <div class="adm-login-card">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
-        <div class="ad-brand-badge">K</div>
+        <div class="adm-brand-badge">K</div>
         <div>
-          <h1 style="margin:0;font-size:20px;font-weight:800;color:var(--ad-primary);">Qutuuf</h1>
-          <div style="font-size:12.5px;color:var(--ad-muted);">Admin &amp; Store Management</div>
+          <h1 style="margin:0;font-size:20px;font-weight:800;color:var(--adm-primary);">Qutuuf</h1>
+          <div style="font-size:12.5px;color:var(--adm-muted);">Admin &amp; Store Management</div>
         </div>
       </div>
-      <form id="adLoginForm" onsubmit="return false;" style="display:grid;gap:12px;">
+      <form id="admLoginForm" onsubmit="return false;" style="display:grid;gap:12px;">
         <div>
           <label style="display:block;font-size:13px;font-weight:700;margin-bottom:4px;">ইউজারনেম</label>
-          <input type="text" id="adUser" class="ad-input" value="admin" placeholder="ইউজারনেম লিখুন" required>
+          <input type="text" id="admUser" class="adm-input" value="admin" placeholder="ইউজারনেম লিখুন" required>
         </div>
         <div>
           <label style="display:block;font-size:13px;font-weight:700;margin-bottom:4px;">পাসওয়ার্ড</label>
           <div style="position:relative;">
-            <input type="password" id="adPass" class="ad-input" value="admin123" placeholder="পাসওয়ার্ড লিখুন" style="padding-right:42px;" required>
-            <button type="button" id="adTogglePass" aria-label="পাসওয়ার্ড দেখুন" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;padding:4px;">👁️</button>
+            <input type="password" id="admPass" class="adm-input" value="admin123" placeholder="পাসওয়ার্ড লিখুন" style="padding-right:42px;" required>
+            <button type="button" id="admTogglePass" aria-label="পাসওয়ার্ড দেখুন" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;padding:4px;">👁️</button>
           </div>
         </div>
-        <div id="adLoginErr" style="color:var(--ad-danger);font-size:13px;display:none;"></div>
-        <button type="submit" id="adLoginSubmitBtn" class="ad-btn ad-btn--primary" style="justify-content:center;padding:11px;">লগইন করুন</button>
+        <div id="admLoginErr" style="color:var(--adm-danger);font-size:13px;display:none;"></div>
+        <button type="submit" id="admLoginSubmitBtn" class="adm-btn adm-btn--primary" style="justify-content:center;padding:11px;">লগইন করুন</button>
       </form>
-      <div style="margin-top:12px;font-size:12.5px;color:var(--ad-muted);text-align:center;">
+      <div style="margin-top:12px;font-size:12.5px;color:var(--adm-muted);text-align:center;">
         ডিফল্ট লগইন: <code>admin</code> / <code>admin123</code>
       </div>
     </div>
   </div>
 
   <!-- Main Admin Shell -->
-  <div id="adShell" class="ad-shell" style="display:none;">
-    <aside class="ad-sidebar">
-      <div class="ad-brand">
-        <div class="ad-brand-badge">K</div>
+  <div id="admShell" class="adm-shell" style="display:none;">
+    <aside class="adm-sidebar">
+      <div class="adm-brand">
+        <div class="adm-brand-badge">K</div>
         <div>
           <div style="font-weight:800;font-size:16px;">Qutuuf</div>
           <div style="font-size:11px;opacity:0.75;">Admin Panel</div>
         </div>
       </div>
 
-      <nav class="ad-nav">
-        <div class="ad-nav-label">মূল মেনু</div>
-        <button type="button" class="ad-nav-btn active" data-tab="dashboard"><span>📊 ড্যাশবোর্ড</span></button>
-        <button type="button" class="ad-nav-btn" data-tab="orders"><span>📦 অর্ডারসমূহ</span><span class="ad-pill-count" id="navPendingBadge">0</span></button>
-        <button type="button" class="ad-nav-btn" data-tab="products"><span>🛒 পণ্যসমূহ</span></button>
-        <button type="button" class="ad-nav-btn" data-tab="customers"><span>👥 কাস্টমার</span></button>
+      <nav class="adm-nav">
+        <div class="adm-nav-label">মূল মেনু</div>
+        <button type="button" class="adm-nav-btn active" data-tab="dashboard"><span>📊 ড্যাশবোর্ড</span></button>
+        <button type="button" class="adm-nav-btn" data-tab="orders"><span>📦 অর্ডারসমূহ</span><span class="adm-pill-count" id="navPendingBadge">0</span></button>
+        <button type="button" class="adm-nav-btn" data-tab="products"><span>🛒 পণ্যসমূহ</span></button>
+        <button type="button" class="adm-nav-btn" data-tab="customers"><span>👥 কাস্টমার</span></button>
 
-        <div class="ad-nav-label">সিস্টেম</div>
-        <button type="button" class="ad-nav-btn" data-tab="settings"><span>⚙️ সেটিংস</span></button>
-        <a href="index.html" target="_blank" class="ad-nav-btn"><span>🌐 স্টোর দেখুন &rarr;</span></a>
+        <div class="adm-nav-label">সিস্টেম</div>
+        <button type="button" class="adm-nav-btn" data-tab="settings"><span>⚙️ সেটিংস</span></button>
+        <a href="index.html" target="_blank" class="adm-nav-btn"><span>🌐 স্টোর দেখুন &rarr;</span></a>
       </nav>
     </aside>
 
-    <div class="ad-main">
-      <header class="ad-topbar">
+    <div class="adm-main">
+      <header class="adm-topbar">
         <div style="display:flex;align-items:center;gap:12px;">
-          <button type="button" id="adMobileMenuBtn" class="ad-btn ad-btn--ghost ad-mobile-only" aria-label="মেনু">☰</button>
-          <h2 id="adPageTitle" style="margin:0;font-size:18px;font-weight:800;">ড্যাশবোর্ড ওভারভিউ</h2>
+          <button type="button" id="admMobileMenuBtn" class="adm-btn adm-btn--ghost adm-mobile-only" aria-label="মেনু">☰</button>
+          <h2 id="admPageTitle" style="margin:0;font-size:18px;font-weight:800;">ড্যাশবোর্ড ওভারভিউ</h2>
         </div>
         <div style="display:flex;align-items:center;gap:12px;">
-          <span id="adAdminName" style="font-size:13.5px;font-weight:700;color:var(--ad-muted);">Admin</span>
-          <button type="button" id="adLogoutBtn" class="ad-btn ad-btn--ghost">লগআউট</button>
+          <span id="admAdminName" style="font-size:13.5px;font-weight:700;color:var(--adm-muted);">Admin</span>
+          <button type="button" id="admLogoutBtn" class="adm-btn adm-btn--ghost">লগআউট</button>
         </div>
       </header>
 
-      <main class="ad-content" id="adMainContent"></main>
+      <main class="adm-content" id="admMainContent"></main>
     </div>
   </div>
 
   <!-- Modal -->
-  <div class="ad-modal-backdrop" id="adModalBackdrop">
-    <div class="ad-modal-box" id="adModalBox"></div>
+  <div class="adm-modal-backdrop" id="admModalBackdrop">
+    <div class="adm-modal-box" id="admModalBox"></div>
   </div>
 
-  <script src="/assets/js/admin.js?v=20261227"></script>
+  <script src="/assets/js/admin.js?v=20261227b"></script>
 </body>
 </html>
