@@ -84,9 +84,21 @@
                   <strong>${window.KB.formatTaka(i.price * i.qty)}</strong>
                 </div>`).join('')}
             </div>
+            <div style="margin:12px 0;padding:10px;background:var(--kb-green-soft);border-radius:8px;">
+              <div style="font-size:13px;font-weight:700;margin-bottom:6px;">প্রোমো / কুপন কোড (যেমন: <code>QUTUUF10</code> বা <code>WINTER50</code>)</div>
+              <div style="display:flex;gap:8px;">
+                <input type="text" id="coCouponInput" class="kb-input" placeholder="কুপন কোড লিখুন" style="text-transform:uppercase;">
+                <button type="button" id="coCouponBtn" class="kb-btn-cart" style="width:auto;padding:8px 16px;">প্রয়োগ</button>
+              </div>
+              <div id="coCouponMsg" style="font-size:12.5px;margin-top:5px;display:none;"></div>
+            </div>
             <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:14.5px;">
               <span>সাবটোটাল:</span>
               <strong>${window.KB.formatTaka(subtotal)}</strong>
+            </div>
+            <div id="coDiscountRow" style="display:none;justify-content:space-between;margin-bottom:8px;font-size:14.5px;color:var(--kb-green);">
+              <span>কুপন ছাড় (<span id="coDiscountCode"></span>):</span>
+              <strong id="coDiscountAmt">- ৳ 0</strong>
             </div>
             <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-size:14.5px;">
               <span>ডেলিভারি চার্জ:</span>
@@ -101,16 +113,51 @@
       `;
 
       const zoneSel = document.getElementById('coZone');
+      let appliedCoupon = '';
+      let appliedDiscount = 0;
+
       function updateTotals() {
         const shipping = subtotal >= window.KB.CONFIG.freeShippingMin
           ? 0
           : zoneSel.value === 'dhaka' ? window.KB.CONFIG.dhakaShipping : window.KB.CONFIG.outsideShipping;
         document.getElementById('coShipFee').textContent = shipping === 0 ? 'ফ্রি!' : window.KB.formatTaka(shipping);
-        document.getElementById('coGrandTotal').textContent = window.KB.formatTaka(subtotal + shipping);
+        document.getElementById('coGrandTotal').textContent = window.KB.formatTaka(Math.max(0, subtotal - appliedDiscount + shipping));
         return shipping;
       }
       zoneSel.onchange = updateTotals;
       updateTotals();
+
+      document.getElementById('coCouponBtn').onclick = async () => {
+        const code = document.getElementById('coCouponInput').value.trim().toUpperCase();
+        const msgEl = document.getElementById('coCouponMsg');
+        msgEl.style.display = 'none';
+        try {
+          const res = await fetch('/api/coupons/validate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code, subtotal })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'অকার্যকর কুপন');
+          appliedCoupon = data.code;
+          appliedDiscount = data.discount;
+          document.getElementById('coDiscountRow').style.display = 'flex';
+          document.getElementById('coDiscountCode').textContent = appliedCoupon;
+          document.getElementById('coDiscountAmt').textContent = '- ' + window.KB.formatTaka(appliedDiscount);
+          msgEl.style.color = 'var(--kb-green)';
+          msgEl.textContent = `কুপন "${appliedCoupon}" প্রয়োগ হয়েছে!`;
+          msgEl.style.display = 'block';
+          updateTotals();
+        } catch (err) {
+          appliedCoupon = '';
+          appliedDiscount = 0;
+          document.getElementById('coDiscountRow').style.display = 'none';
+          msgEl.style.color = 'var(--kb-danger)';
+          msgEl.textContent = err.message;
+          msgEl.style.display = 'block';
+          updateTotals();
+        }
+      };
 
       document.getElementById('kbCheckoutForm').onsubmit = async (e) => {
         e.preventDefault();
@@ -135,7 +182,7 @@
             const res = await fetch('/api/orders', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ customer_name: name, phone, address, zone, note, items: orderItems })
+              body: JSON.stringify({ customer_name: name, phone, address, zone, note, coupon_code: appliedCoupon, items: orderItems })
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {

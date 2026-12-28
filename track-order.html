@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>অর্ডার ট্র্যাক করুন — Qutuuf</title>
+  <meta name="description" content="Qutuuf অর্ডার ট্র্যাকিং — আপনার মোবাইল নম্বর দিয়ে অর্ডারের লাইভ অবস্থান জানুন।">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="kbHeaderHost"></div>
+
+  <main class="container" style="padding-bottom:48px;">
+    <nav class="kb-breadcrumb">
+      <a href="index.html">হোম</a> <span>/</span> <strong>অর্ডার ট্র্যাক করুন</strong>
+    </nav>
+
+    <div class="kb-sidebar-card" style="max-width:680px;margin:10px auto;padding:28px;">
+      <h1 style="margin:0 0 8px;font-size:24px;font-weight:800;color:var(--kb-green-deep);">আপনার অর্ডার ট্র্যাক করুন</h1>
+      <p style="margin:0 0 18px;color:var(--kb-muted);font-size:14.5px;">
+        অর্ডার করার সময় ব্যবহৃত ১১ ডিজিটের মোবাইল নম্বরটি দিয়ে আপনার অর্ডারের সর্বশেষ অবস্থা জানুন।
+      </p>
+
+      <form id="kbTrackForm" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;">
+        <input type="tel" id="kbTrackPhone" class="kb-input" style="flex:1;min-width:220px;" placeholder="01XXXXXXXXX" pattern="01[0-9]{9}" required>
+        <button type="submit" class="kb-btn-cart" style="width:auto;padding:10px 24px;">ট্র্যাক করুন</button>
+      </form>
+
+      <div id="kbTrackResults"></div>
+    </div>
+  </main>
+
+  <div id="kbFooterHost"></div>
+
+  <script src="assets/js/products-data.js"></script>
+  <script src="assets/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('kbTrackForm');
+      const phoneInput = document.getElementById('kbTrackPhone');
+      const host = document.getElementById('kbTrackResults');
+      const steps = ['Pending', 'Packaging', 'Shipped', 'Delivered'];
+      const stepLabels = {
+        Pending: 'অর্ডার গৃহীত',
+        Packaging: 'প্যাকেজিং চলছে',
+        Shipped: 'ডেলিভারিতে বের হয়েছে',
+        Delivered: 'ডেলিভারি সম্পন্ন'
+      };
+
+      async function lookup(phone) {
+        host.innerHTML = `<p style="color:var(--kb-muted);">খোঁজা হচ্ছে...</p>`;
+        try {
+          const res = await fetch(`/api/orders/track?phone=${encodeURIComponent(phone)}`);
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'তথ্য পাওয়া যায়নি');
+          const orders = data.orders || [];
+          if (!orders.length) {
+            host.innerHTML = `<div style="padding:18px;background:var(--kb-green-soft);border-radius:10px;text-align:center;">এই নম্বরে কোনো অর্ডার পাওয়া যায়নি।</div>`;
+            return;
+          }
+          host.innerHTML = orders.map((o) => {
+            const isCancelled = o.status === 'Cancelled';
+            const idx = steps.indexOf(o.status);
+            return `
+              <div style="border:1px solid var(--kb-border);border-radius:12px;padding:16px;margin-bottom:14px;background:#fff;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                  <strong style="font-size:16px;color:var(--kb-green);">${window.KB.escapeHtml(o.order_code)}</strong>
+                  <span style="font-weight:800;">${window.KB.formatTaka(o.total)} (${window.KB.escapeHtml(o.payment_status)})</span>
+                </div>
+                <div style="font-size:13px;color:var(--kb-muted);margin-bottom:12px;">
+                  তারিখ: ${window.KB.escapeHtml(o.created_at)}
+                  ${o.courier_name ? ` • কুরিয়ার: <strong>${window.KB.escapeHtml(o.courier_name)}</strong>` : ''}
+                  ${o.tracking_code ? ` (ট্র্যাকিং: <code>${window.KB.escapeHtml(o.tracking_code)}</code>)` : ''}
+                </div>
+                ${isCancelled
+                  ? `<div style="padding:8px 12px;background:#FEE2E2;color:#B91C1C;border-radius:8px;font-weight:700;font-size:13.5px;">এই অর্ডারটি বাতিল করা হয়েছে (Cancelled)</div>`
+                  : `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+                      ${steps.map((s, i) => `
+                        <div style="text-align:center;padding:8px 4px;border-radius:8px;font-size:12px;font-weight:700;background:${i <= idx ? 'var(--kb-green)' : '#F1F5F9'};color:${i <= idx ? '#fff' : '#64748B'};">
+                          ${stepLabels[s]}
+                        </div>`).join('')}
+                    </div>`
+                }
+              </div>`;
+          }).join('');
+        } catch (err) {
+          host.innerHTML = `<p style="color:var(--kb-danger);font-weight:700;">${window.KB.escapeHtml(err.message)}</p>`;
+        }
+      }
+
+      const qp = new URLSearchParams(window.location.search).get('phone');
+      if (qp) {
+        phoneInput.value = qp;
+        lookup(qp);
+      }
+
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        lookup(phoneInput.value.trim());
+      };
+    });
+  </script>
+</body>
+</html>

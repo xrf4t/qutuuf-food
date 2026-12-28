@@ -69,6 +69,10 @@ function rowToOrder(row) {
     status: row.status,
     items: safeJsonParse(row.items_json, []),
     note: row.note,
+    coupon_code: row.coupon_code || "",
+    discount_amount: Number(row.discount_amount || 0),
+    courier_name: row.courier_name || "",
+    tracking_code: row.tracking_code || "",
     created_at: row.created_at
   };
 }
@@ -140,11 +144,29 @@ export default {
         const phone = (url.searchParams.get("phone") || "").trim();
         if (!phone) return json({ error: "Phone number is required" }, 400);
         const { results } = await env.DB.prepare(
-          "SELECT order_code, status, payment_status, total, created_at FROM orders WHERE phone = ? ORDER BY id DESC LIMIT 10"
+          "SELECT order_code, status, payment_status, total, discount_amount, courier_name, tracking_code, created_at FROM orders WHERE phone = ? ORDER BY id DESC LIMIT 10"
         )
           .bind(phone)
           .all();
         return json({ orders: results });
+      }
+
+      if (path === "/api/coupons/validate" && method === "POST") {
+        const data = await request.json().catch(() => ({}));
+        const code = String(data.code || "").trim().toUpperCase();
+        const subtotal = Number(data.subtotal || 0);
+        if (!code) return json({ error: "কুপন কোড লিখুন" }, 400);
+        const coupon = await env.DB.prepare("SELECT * FROM coupons WHERE UPPER(code) = ? AND active = 1")
+          .bind(code)
+          .first();
+        if (!coupon) return json({ error: "অকার্যকর বা মেয়াদোত্তীর্ণ কুপন কোড" }, 404);
+        if (subtotal < Number(coupon.min_order || 0)) {
+          return json({ error: `এই কুপনটির জন্য ন্যূনতম ৳${coupon.min_order} টাকার অর্ডার প্রয়োজন` }, 400);
+        }
+        const discount = coupon.discount_type === "percent"
+          ? Math.round((subtotal * Number(coupon.discount_value)) / 100)
+          : Math.min(subtotal, Number(coupon.discount_value));
+        return json({ code: coupon.code, discount, discount_type: coupon.discount_type, discount_value: coupon.discount_value });
       }
 
       if (path === "/api/orders" && method === "POST") {
@@ -193,7 +215,21 @@ export default {
         const outsideFee = Number(sMap.outside_shipping ?? 150);
 
         const shipping_fee = subtotal >= freeMin ? 0 : zone === "dhaka" ? dhakaFee : outsideFee;
-        const total = subtotal + shipping_fee;
+        let coupon_code = String(data.coupon_code || "").trim().toUpperCase();
+        let discount_amount = 0;
+        if (coupon_code) {
+          const coupon = await env.DB.prepare("SELECT * FROM coupons WHERE UPPER(code) = ? AND active = 1")
+            .bind(coupon_code)
+            .first();
+          if (coupon && subtotal >= Number(coupon.min_order || 0)) {
+            discount_amount = coupon.discount_type === "percent"
+              ? Math.round((subtotal * Number(coupon.discount_value)) / 100)
+              : Math.min(subtotal, Number(coupon.discount_value));
+          } else {
+            coupon_code = "";
+          }
+        }
+        const total = Math.max(0, subtotal - discount_amount + shipping_fee);
 
         let order_code = "";
         let inserted = false;
@@ -203,8 +239,9 @@ export default {
             await env.DB.prepare(
               `INSERT INTO orders (
                 order_code, customer_name, phone, address, zone, shipping_fee,
-                subtotal, total, payment_method, payment_status, status, items_json, note
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Unpaid', 'Pending', ?, ?)`
+                subtotal, total, payment_method, payment_status, status, items_json, note,
+                coupon_code, discount_amount
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Unpaid', 'Pending', ?, ?, ?, ?)`
             )
               .bind(
                 order_code,
@@ -217,7 +254,9 @@ export default {
                 total,
                 data.payment_method || "Cash on Delivery",
                 JSON.stringify(verifiedItems),
-                String(data.note || "")
+                String(data.note || ""),
+                coupon_code,
+                discount_amount
               )
               .run();
             inserted = true;
@@ -248,7 +287,7 @@ export default {
           .bind(name, phone, address, total)
           .run();
 
-        return json({ order_code, total, shipping_fee, subtotal }, 201);
+        return json({ order_code, total, shipping_fee, subtotal, discount_amount }, 201);
       }
 
       // ---- Admin Auth ----
@@ -408,8 +447,10 @@ export default {
             }
           }
 
-          await env.DB.prepare("UPDATE orders SET status = ?, payment_status = ? WHERE id = ?")
-            .bind(status, payment_status, oid)
+          const courier_name = String(data.courier_name ?? existing.courier_name ?? "");
+          const tracking_code = String(data.tracking_code ?? existing.tracking_code ?? "");
+          await env.DB.prepare("UPDATE orders SET status = ?, payment_status = ?, courier_name = ?, tracking_code = ? WHERE id = ?")
+            .bind(status, payment_status, courier_name, tracking_code, oid)
             .run();
 
           if (existing.status !== status) {
@@ -565,6 +606,35 @@ export default {
       if (path === "/api/admin/customers" && method === "GET") {
         const { results } = await env.DB.prepare("SELECT * FROM customers ORDER BY total_spent DESC").all();
         return json({ customers: results });
+      }
+
+      if (path === "/api/admin/coupons") {
+        if (method === "GET") {
+          const { results } = await env.DB.prepare("SELECT * FROM coupons ORDER BY id DESC").all();
+          return json({ coupons: results });
+        }
+        if (method === "POST") {
+          const data = await request.json().catch(() => ({}));
+          const code = String(data.code || "").trim().toUpperCase();
+          const discount_type = data.discount_type === "fixed" ? "fixed" : "percent";
+          const discount_value = Number(data.discount_value || 0);
+          const min_order = Math.max(0, Number(data.min_order || 0));
+          if (!code || !Number.isFinite(discount_value) || discount_value <= 0) {
+            return json({ error: "Valid coupon code and discount value required." }, 400);
+          }
+          await env.DB.prepare(
+            "INSERT OR REPLACE INTO coupons (code, discount_type, discount_value, min_order, active) VALUES (?, ?, ?, ?, 1)"
+          )
+            .bind(code, discount_type, discount_value, min_order)
+            .run();
+          return json({ ok: true }, 201);
+        }
+      }
+
+      if (/^\/api\/admin\/coupons\/\d+$/.test(path) && method === "DELETE") {
+        const cid = Number(path.split("/").pop());
+        await env.DB.prepare("DELETE FROM coupons WHERE id = ?").bind(cid).run();
+        return json({ ok: true });
       }
 
       if (path === "/api/admin/settings" && method === "PUT") {

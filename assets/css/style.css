@@ -471,6 +471,63 @@ button, input, select, textarea {
   transform: scale(1.08);
 }
 
+.kb-assistant-box {
+  position: fixed;
+  right: 18px;
+  bottom: 82px;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  background: #fff;
+  border: 1px solid var(--kb-border);
+  border-radius: 14px;
+  box-shadow: var(--kb-shadow-lg);
+  z-index: 940;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.kb-assistant-box.open {
+  display: flex;
+}
+
+.kb-assistant-head {
+  background: var(--kb-green);
+  color: #fff;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 800;
+  font-size: 14.5px;
+}
+
+.kb-assistant-msgs {
+  padding: 12px;
+  max-height: 260px;
+  overflow-y: auto;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  background: #F8FAF9;
+}
+
+.kb-assistant-chip {
+  background: var(--kb-green-soft);
+  color: var(--kb-green-deep);
+  border: 1px solid var(--kb-border);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.kb-assistant-chip:hover {
+  background: var(--kb-green);
+  color: #fff;
+}
+
 .kb-hero-slide--light {
   background: linear-gradient(125deg, #F3F9F5 0%, #E3F2E8 55%, #CEE7D7 100%);
   color: var(--kb-green-deep);

@@ -10,6 +10,7 @@
   let currentOrderSearch = '';
   let currentProdSearch = '';
   const productsById = new Map();
+  const ordersById = new Map();
 
   const CATEGORIES = [
     { slug: 'honey', name: 'মধু' },
@@ -85,6 +86,7 @@
       dashboard: 'ড্যাশবোর্ড ওভারভিউ',
       orders: 'অর্ডার ম্যানেজমেন্ট',
       products: 'পণ্য ও ইনভেন্টরি ম্যানেজমেন্ট',
+      coupons: 'কুপন ও ডিসকাউন্ট কোড',
       customers: 'কাস্টমার তালিকা',
       settings: 'স্টোর সেটিংস'
     };
@@ -98,6 +100,7 @@
       if (tab === 'dashboard') await renderDashboard();
       else if (tab === 'orders') await renderOrders();
       else if (tab === 'products') await renderProducts();
+      else if (tab === 'coupons') await renderCoupons();
       else if (tab === 'customers') await renderCustomers();
       else if (tab === 'settings') await renderSettings();
     } catch (err) {
@@ -219,6 +222,8 @@
     currentOrderSearch = search;
     const data = await api(`/api/admin/orders?status=${encodeURIComponent(statusFilter)}&search=${encodeURIComponent(search)}`);
     const orders = data.orders;
+    ordersById.clear();
+    for (const o of orders) ordersById.set(o.id, o);
     if (statusFilter === 'all' && !search) {
       const pendingCnt = orders.filter((o) => o.status === 'Pending').length;
       const badge = document.getElementById('navPendingBadge');
@@ -248,7 +253,7 @@
                   <td><strong>${esc(o.order_code)}</strong><div style="font-size:11.5px;color:var(--adm-muted);">${esc(o.created_at)}</div></td>
                   <td><strong>${esc(o.customer_name)}</strong> (${esc(o.phone)})<div style="font-size:12px;color:var(--adm-muted);max-width:220px;">${esc(o.address)}</div></td>
                   <td>${o.items.map((i) => `<div style="font-size:12.5px;">• ${esc(i.name)} × ${i.qty}</div>`).join('')}</td>
-                  <td><strong>${fmt(o.total)}</strong></td>
+                  <td><strong>${fmt(o.total)}</strong>${o.coupon_code ? `<div style="font-size:11px;color:var(--adm-success);">🎟️ ${esc(o.coupon_code)} (-${fmt(o.discount_amount)})</div>` : ''}</td>
                   <td>
                     <select class="adm-input" style="padding:4px 8px;font-size:12px;width:auto;" onchange="window.KB_ADMIN.updateOrder(${o.id}, null, this.value)">
                       <option value="Unpaid" ${o.payment_status === 'Unpaid' ? 'selected' : ''}>Unpaid</option>
@@ -256,12 +261,22 @@
                     </select>
                   </td>
                   <td>
-                    <select class="adm-input" style="padding:4px 8px;font-size:12px;width:auto;" onchange="window.KB_ADMIN.updateOrder(${o.id}, this.value, null)">
+                    <select class="adm-input" style="padding:4px 8px;font-size:12px;width:auto;margin-bottom:4px;" onchange="window.KB_ADMIN.updateOrder(${o.id}, this.value, null)">
                       ${['Pending', 'Packaging', 'Shipped', 'Delivered', 'Cancelled'].map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                     </select>
+                    <div style="display:flex;gap:4px;">
+                      <select id="cour-${o.id}" class="adm-input" style="padding:3px 6px;font-size:11.5px;width:auto;">
+                        ${['', 'Steadfast', 'Pathao', 'RedX', 'Own'].map((c) => `<option value="${c}" ${o.courier_name === c ? 'selected' : ''}>${c || 'কুরিয়ার'}</option>`).join('')}
+                      </select>
+                      <input type="text" id="trk-${o.id}" class="adm-input" placeholder="ট্র্যাকিং" value="${esc(o.tracking_code || '')}" style="padding:3px 6px;font-size:11.5px;width:85px;">
+                      <button type="button" class="adm-btn adm-btn--ghost" style="padding:3px 7px;font-size:11px;" onclick="window.KB_ADMIN.saveCourier(${o.id})">সেভ</button>
+                    </div>
                   </td>
                   <td>
-                    <button type="button" class="adm-btn adm-btn--danger" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.deleteOrder(${o.id})">মুছুন</button>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button type="button" class="adm-btn adm-btn--ghost" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.printInvoice(${o.id})">🖨️ ইনভয়েস</button>
+                      <button type="button" class="adm-btn adm-btn--danger" style="padding:5px 10px;font-size:12px;" onclick="window.KB_ADMIN.deleteOrder(${o.id})">মুছুন</button>
+                    </div>
                   </td>
                 </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--adm-muted);">কোনো অর্ডার পাওয়া যায়নি</td></tr>'}
             </tbody>
@@ -438,6 +453,78 @@
     };
   }
 
+  // ---------- 3.5 Coupons ----------
+  async function renderCoupons() {
+    const data = await api('/api/admin/coupons');
+    const coupons = data.coupons || [];
+    document.getElementById('admMainContent').innerHTML = `
+      <div class="adm-grid-2">
+        <div class="adm-panel" style="margin-bottom:0;">
+          <div class="adm-panel-head"><h2>সক্রিয় কুপনসমূহ (${coupons.length})</h2></div>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>কোড</th><th>ছাড়</th><th>ন্যূনতম অর্ডার</th><th>অ্যাকশন</th></tr></thead>
+              <tbody>
+                ${coupons.length ? coupons.map((c) => `
+                  <tr>
+                    <td><strong>${esc(c.code)}</strong></td>
+                    <td>${c.discount_type === 'percent' ? c.discount_value + '%' : fmt(c.discount_value)}</td>
+                    <td>${fmt(c.min_order)}</td>
+                    <td><button type="button" class="adm-btn adm-btn--danger" style="padding:4px 10px;font-size:12px;" onclick="window.KB_ADMIN.deleteCoupon(${c.id})">মুছুন</button></td>
+                  </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--adm-muted);">কোনো কুপন নেই</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="adm-panel" style="margin-bottom:0;">
+          <div class="adm-panel-head"><h2>নতুন কুপন তৈরি করুন</h2></div>
+          <form id="admCouponForm" style="display:grid;gap:12px;">
+            <div>
+              <label style="font-size:13px;font-weight:700;">কুপন কোড *</label>
+              <input type="text" id="cpCode" class="adm-input" placeholder="যেমন: EID20" style="text-transform:uppercase;" required>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label style="font-size:13px;font-weight:700;">ধরন</label>
+                <select id="cpType" class="adm-input">
+                  <option value="percent">শতাংশ (%)</option>
+                  <option value="fixed">নির্দিষ্ট টাকা (৳)</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:13px;font-weight:700;">ছাড়ের পরিমাণ *</label>
+                <input type="number" id="cpVal" min="1" class="adm-input" value="10" required>
+              </div>
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:700;">ন্যূনতম অর্ডার (৳)</label>
+              <input type="number" id="cpMin" min="0" class="adm-input" value="500">
+            </div>
+            <button type="submit" class="adm-btn adm-btn--primary" style="justify-content:center;">কুপন সেভ করুন</button>
+          </form>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('admCouponForm').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/admin/coupons', {
+          method: 'POST',
+          body: JSON.stringify({
+            code: document.getElementById('cpCode').value.trim().toUpperCase(),
+            discount_type: document.getElementById('cpType').value,
+            discount_value: Number(document.getElementById('cpVal').value),
+            min_order: Number(document.getElementById('cpMin').value)
+          })
+        });
+        renderCoupons();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+  }
+
   // ---------- 4. Customers ----------
   async function renderCustomers() {
     const data = await api('/api/admin/customers');
@@ -491,6 +578,10 @@
               <input type="number" id="stOutside" class="adm-input" value="${esc(s.outside_shipping || 150)}">
             </div>
           </div>
+          <div>
+            <label style="font-size:13px;font-weight:700;">Meta Pixel ID (ঐচ্ছিক)</label>
+            <input type="text" id="stPixel" class="adm-input" placeholder="যেমন: 123456789012345" value="${esc(s.meta_pixel_id || '')}">
+          </div>
           <button type="submit" class="adm-btn adm-btn--primary" style="width:fit-content;">সেটিংস সেভ করুন</button>
           <div id="stSavedMsg" style="color:var(--adm-success);font-weight:700;display:none;">সেটিংস সফলভাবে আপডেট হয়েছে!</div>
         </form>
@@ -506,7 +597,8 @@
             phone: document.getElementById('stPhone').value.trim(),
             free_shipping_min: document.getElementById('stFreeMin').value.trim(),
             dhaka_shipping: document.getElementById('stDhaka').value.trim(),
-            outside_shipping: document.getElementById('stOutside').value.trim()
+            outside_shipping: document.getElementById('stOutside').value.trim(),
+            meta_pixel_id: document.getElementById('stPixel').value.trim()
           })
         });
         document.getElementById('stSavedMsg').style.display = 'block';
@@ -556,6 +648,52 @@
       } catch (err) {
         alert(err.message);
       }
+    },
+    deleteCoupon: async (id) => {
+      if (!confirm('কুপনটি মুছে ফেলতে চান?')) return;
+      try {
+        await api(`/api/admin/coupons/${id}`, { method: 'DELETE' });
+        renderCoupons();
+      } catch (err) {
+        alert(err.message);
+      }
+    },
+    saveCourier: async (id) => {
+      try {
+        const courier_name = document.getElementById(`cour-${id}`).value;
+        const tracking_code = document.getElementById(`trk-${id}`).value.trim();
+        await api(`/api/admin/orders/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ courier_name, tracking_code })
+        });
+        alert('কুরিয়ার তথ্য সেভ হয়েছে!');
+      } catch (err) {
+        alert(err.message);
+      }
+    },
+    printInvoice: (id) => {
+      const o = ordersById.get(id);
+      if (!o) return;
+      const w = window.open('', '_blank', 'width=760,height=840');
+      if (!w) return alert('পপআপ ব্লক করা হয়েছে। অনুগ্রহ করে পপআপ এলাউ করুন।');
+      w.document.write(`
+        <!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Invoice ${esc(o.order_code)}</title>
+        <style>body{font-family:sans-serif;padding:28px;color:#111}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #ddd;padding:9px;text-align:left}.head{display:flex;justify-content:space-between;border-bottom:2px solid #15582D;padding-bottom:12px}</style>
+        </head><body>
+        <div class="head"><div><h2 style="margin:0;color:#15582D;">Qutuuf (কুতুফ)</h2><div>খাঁটি অর্গানিক ও প্রাকৃতিক খাদ্যপণ্য • 01783-365121</div></div><div style="text-align:right;"><strong>Invoice: ${esc(o.order_code)}</strong><br>তারিখ: ${esc(o.created_at)}</div></div>
+        <p><strong>কাস্টমার:</strong> ${esc(o.customer_name)}<br><strong>ফোন:</strong> ${esc(o.phone)}<br><strong>ঠিকানা:</strong> ${esc(o.address)}</p>
+        <table><thead><tr><th>পণ্য</th><th>পরিমাণ</th><th>দাম</th><th>মোট</th></tr></thead><tbody>
+        ${o.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${fmt(i.price)}</td><td>${fmt(i.price * i.qty)}</td></tr>`).join('')}
+        </tbody></table>
+        <div style="text-align:right;font-size:15px;">
+          সাবটোটাল: ${fmt(o.subtotal)}<br>
+          ${o.discount_amount ? `কুপন ছাড় (${esc(o.coupon_code)}): - ${fmt(o.discount_amount)}<br>` : ''}
+          ডেলিভারি চার্জ: ${fmt(o.shipping_fee)}<br>
+          <strong style="font-size:18px;color:#15582D;">সর্বমোট: ${fmt(o.total)}</strong> (${esc(o.payment_method)} - ${esc(o.payment_status)})
+        </div>
+        <script>window.onload=function(){window.print();}</script></body></html>
+      `);
+      w.document.close();
     }
   };
 

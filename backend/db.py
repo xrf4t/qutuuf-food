@@ -66,6 +66,20 @@ def init_db():
             status TEXT DEFAULT 'Pending',
             items_json TEXT NOT NULL,
             note TEXT DEFAULT '',
+            coupon_code TEXT DEFAULT '',
+            discount_amount INTEGER DEFAULT 0,
+            courier_name TEXT DEFAULT '',
+            tracking_code TEXT DEFAULT '',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS coupons (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT UNIQUE NOT NULL,
+            discount_type TEXT DEFAULT 'percent',
+            discount_value INTEGER NOT NULL,
+            min_order INTEGER DEFAULT 0,
+            active INTEGER DEFAULT 1,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -117,6 +131,7 @@ def init_db():
         "free_shipping_min": "1500",
         "dhaka_shipping": "80",
         "outside_shipping": "150",
+        "meta_pixel_id": "",
     }
     for k, v in defaults.items():
         cur.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (k, v))
@@ -198,6 +213,10 @@ def row_to_order(row) -> dict:
         "status": row["status"],
         "items": json.loads(row["items_json"] or "[]"),
         "note": row["note"],
+        "coupon_code": row["coupon_code"] if "coupon_code" in row.keys() else "",
+        "discount_amount": row["discount_amount"] if "discount_amount" in row.keys() else 0,
+        "courier_name": row["courier_name"] if "courier_name" in row.keys() else "",
+        "tracking_code": row["tracking_code"] if "tracking_code" in row.keys() else "",
         "created_at": row["created_at"],
     }
 

@@ -249,9 +249,15 @@
         renderCategories();
       };
 
-      // Top Selling Products (4 featured items)
-      const topIds = [101, 86, 31, 62];
+      // Top Selling Products (4 featured items including Qutuuf flagships)
+      const topIds = [2001, 2002, 2003, 101];
       const topProducts = topIds.map((id) => window.KB.getProductById(id)).filter(Boolean);
+      if (topProducts.length < 4) {
+        for (const p of products) {
+          if (!topProducts.some((x) => x.id === p.id)) topProducts.push(p);
+          if (topProducts.length >= 4) break;
+        }
+      }
       document.getElementById('kbTopSellingGrid').innerHTML = topProducts
         .map(window.KB.renderProductCard)
         .join('');

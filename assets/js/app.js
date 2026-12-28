@@ -44,7 +44,8 @@
     { label: 'ভেষজ', href: 'shop.html?category=herbs', key: 'herbs' },
     { label: 'মধু', href: 'shop.html?category=honey', key: 'honey' },
     { label: 'মসলা', href: 'shop.html?category=spices', key: 'spices' },
-    { label: 'সুস্থতা', href: 'shop.html?category=wellness', key: 'wellness' }
+    { label: 'সুস্থতা', href: 'shop.html?category=wellness', key: 'wellness' },
+    { label: 'অর্ডার ট্র্যাক', href: 'track-order.html', key: 'track' }
   ];
 
   function isOutOfStock(p) {
@@ -295,6 +296,7 @@
                 <h3>গ্রাহক সেবা</h3>
                 <ul class="kb-footer-links">
                   <li><a href="my-account.html">আমার অ্যাকাউন্ট</a></li>
+                  <li><a href="track-order.html">অর্ডার ট্র্যাক করুন</a></li>
                   <li><a href="admin.html">অ্যাডমিন প্যানেল</a></li>
                   <li><a href="cart.html">শপিং কার্ট</a></li>
                   <li><a href="checkout.html">চেকআউট (ক্যাশ অন ডেলিভারি)</a></li>
@@ -347,13 +349,34 @@
         </ul>
       </aside>
 
-      <!-- Floating Right Cart Tab & WhatsApp Chat Button -->
+      <!-- Floating Right Cart Tab & Qutuuf Smart Assistant -->
       <button type="button" class="kb-floating-cart" id="kbFloatingCartBtn" aria-label="শপিং কার্ট">
         <span style="font-size:18px;">🛍️</span>
         <span style="font-size:11.5px;"><span id="kbFloatCount">0</span> Items</span>
         <span class="kb-floating-cart-price" id="kbFloatPrice">৳ 0</span>
       </button>
-      <a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" class="kb-floating-chat" title="WhatsApp-এ মেসেজ করুন" aria-label="WhatsApp Chat">💬</a>
+      <button type="button" class="kb-floating-chat" id="kbAssistantToggle" title="Qutuuf স্মার্ট অ্যাসিস্ট্যান্ট" aria-label="Qutuuf Assistant">💬</button>
+      <div class="kb-assistant-box" id="kbAssistantBox" aria-label="Qutuuf অ্যাসিস্ট্যান্ট">
+        <div class="kb-assistant-head">
+          <span>🌿 Qutuuf সহায়তা কেন্দ্র</span>
+          <button type="button" id="kbAssistantClose" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">&times;</button>
+        </div>
+        <div class="kb-assistant-msgs" id="kbAssistantMsgs">
+          <div style="background:#fff;padding:8px 10px;border-radius:8px;border:1px solid var(--kb-border);">
+            আসসালামু আলাইকুম! Qutuuf-এ আপনাকে স্বাগতম। পণ্যের নাম লিখুন অথবা নিচের বাটনে ক্লিক করুন:
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="kb-assistant-chip" data-ask="delivery">ডেলিভারি চার্জ?</button>
+            <button type="button" class="kb-assistant-chip" data-ask="coupon">কুপন কোড?</button>
+            <button type="button" class="kb-assistant-chip" data-ask="track">অর্ডার ট্র্যাক</button>
+          </div>
+        </div>
+        <form id="kbAssistantForm" style="display:flex;border-top:1px solid var(--kb-border);padding:8px;gap:6px;background:#fff;">
+          <input type="text" id="kbAssistantInput" class="kb-input" placeholder="পণ্যের নাম বা প্রশ্ন লিখুন..." style="padding:7px 10px;font-size:13px;">
+          <button type="submit" class="kb-btn-cart" style="width:auto;padding:7px 12px;font-size:12.5px;">পাঠান</button>
+        </form>
+        <a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener" style="display:block;text-align:center;background:#25D366;color:#fff;font-weight:800;font-size:12.5px;padding:8px;">WhatsApp-এ সরাসরি কথা বলুন (${CONFIG.phone})</a>
+      </div>
 
       <!-- Mobile Bottom Bar -->
       <nav class="kb-mobile-bottom-nav" aria-label="মোবাইল কুইক বার">
@@ -420,6 +443,52 @@
         backdrop.classList.add('open');
         mobileDrawer.classList.add('open');
       });
+    }
+
+    const astToggle = document.getElementById('kbAssistantToggle');
+    const astBox = document.getElementById('kbAssistantBox');
+    const astClose = document.getElementById('kbAssistantClose');
+    const astMsgs = document.getElementById('kbAssistantMsgs');
+    const astForm = document.getElementById('kbAssistantForm');
+    if (astToggle && astBox) {
+      astToggle.onclick = () => astBox.classList.toggle('open');
+      if (astClose) astClose.onclick = () => astBox.classList.remove('open');
+      const appendReply = (html) => {
+        const div = document.createElement('div');
+        div.style.cssText = 'background:#fff;padding:8px 10px;border-radius:8px;border:1px solid var(--kb-border);';
+        div.innerHTML = html;
+        astMsgs.appendChild(div);
+        astMsgs.scrollTop = astMsgs.scrollHeight;
+      };
+      astMsgs.querySelectorAll('.kb-assistant-chip').forEach((chip) => {
+        chip.onclick = () => {
+          const t = chip.dataset.ask;
+          if (t === 'delivery') {
+            appendReply(`ঢাকার ভিতরে <strong>${formatTaka(CONFIG.dhakaShipping)}</strong>, ঢাকার বাইরে <strong>${formatTaka(CONFIG.outsideShipping)}</strong> এবং <strong>${formatTaka(CONFIG.freeShippingMin)}+</strong> অর্ডারে ফ্রি ডেলিভারি!`);
+          } else if (t === 'coupon') {
+            appendReply('চেকআউটে <code>QUTUUF10</code> (১০% ছাড়) অথবা <code>WINTER50</code> (৳৫০ ছাড়) কুপন ব্যবহার করতে পারেন।');
+          } else if (t === 'track') {
+            appendReply('<a href="track-order.html" style="color:var(--kb-green);font-weight:800;">এখানে ক্লিক করে অর্ডার ট্র্যাক করুন &rarr;</a>');
+          }
+        };
+      });
+      if (astForm) {
+        astForm.onsubmit = (e) => {
+          e.preventDefault();
+          const q = document.getElementById('kbAssistantInput').value.trim();
+          if (!q) return;
+          document.getElementById('kbAssistantInput').value = '';
+          const matches = getProducts().filter((p) => p.name.toLowerCase().includes(q.toLowerCase())).slice(0, 3);
+          if (matches.length) {
+            appendReply(
+              'পাওয়া গেছে:<br>' +
+              matches.map((m) => `<a href="product-detail.html?id=${m.id}" style="color:var(--kb-green);font-weight:700;display:block;margin-top:4px;">• ${escapeHtml(m.name)} — ${formatTaka(m.price)}</a>`).join('')
+            );
+          } else {
+            appendReply(`"${escapeHtml(q)}" খুঁজে পাওয়া যায়নি। WhatsApp-এ (${CONFIG.phone}) মেসেজ করতে পারেন।`);
+          }
+        };
+      }
     }
 
     window.KB_CLOSE_OVERLAYS = closeAll;
