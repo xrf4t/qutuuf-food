@@ -360,6 +360,39 @@ export default {
           for (const c of p.categories) category_counts[c] = (category_counts[c] || 0) + 1;
         }
 
+        const nowMs = Date.now();
+        const dayMs = 86400000;
+        const todayStr = new Date(nowMs).toISOString().slice(0, 10);
+        const calcPeriod = (days) => {
+          const cutoff = nowMs - days * dayMs;
+          let rev = 0, cnt = 0, disc = 0, ship = 0;
+          for (const o of orders) {
+            if (o.status === "Cancelled") continue;
+            const ts = Date.parse(String(o.created_at || "").replace(" ", "T") + "Z") || 0;
+            const isMatch = days === 1 ? String(o.created_at || "").startsWith(todayStr) : ts >= cutoff;
+            if (isMatch) {
+              rev += Number(o.total || 0);
+              disc += Number(o.discount_amount || 0);
+              ship += Number(o.shipping_fee || 0);
+              cnt++;
+            }
+          }
+          return { revenue: rev, orders: cnt, discount: disc, shipping: ship };
+        };
+
+        const daily_7 = [];
+        for (let i = 6; i >= 0; i--) {
+          const dStr = new Date(nowMs - i * dayMs).toISOString().slice(0, 10);
+          let rev = 0, cnt = 0;
+          for (const o of orders) {
+            if (o.status !== "Cancelled" && String(o.created_at || "").startsWith(dStr)) {
+              rev += Number(o.total || 0);
+              cnt++;
+            }
+          }
+          daily_7.push({ label: dStr.slice(5), revenue: rev, orders: cnt });
+        }
+
         return json({
           kpis: {
             total_revenue,
@@ -369,6 +402,12 @@ export default {
             unpaid_orders,
             out_of_stock
           },
+          periods: {
+            today: calcPeriod(1),
+            weekly: calcPeriod(7),
+            monthly: calcPeriod(30)
+          },
+          daily_7,
           status_breakdown,
           top_products,
           category_counts,

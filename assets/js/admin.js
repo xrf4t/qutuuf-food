@@ -171,6 +171,43 @@
         <div class="adm-status-tile"><span>Unpaid COD</span><strong style="color:var(--adm-primary);">${k.unpaid_orders}</strong></div>
       </div>
 
+      <div class="adm-panel" style="margin-bottom:18px;">
+        <div class="adm-panel-head">
+          <h2>📅 সাপ্তাহিক ও মাসিক হিসাব (Weekly &amp; Monthly Accounts)</h2>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px;">
+          <div style="background:#F8FAFC;border:1px solid var(--adm-border);border-radius:12px;padding:14px;">
+            <div style="font-size:12.5px;color:var(--adm-muted);font-weight:700;">আজকের হিসাব (Today)</div>
+            <div style="font-size:22px;font-weight:800;color:var(--adm-primary);margin:4px 0;">${fmt((data.periods && data.periods.today ? data.periods.today.revenue : 0))}</div>
+            <div style="font-size:12.5px;color:var(--adm-muted);">অর্ডার: <strong>${data.periods && data.periods.today ? data.periods.today.orders : 0}</strong>টি • ছাড়: ${fmt(data.periods && data.periods.today ? data.periods.today.discount : 0)}</div>
+          </div>
+          <div style="background:#EFF7F2;border:1px solid #C6E3D0;border-radius:12px;padding:14px;">
+            <div style="font-size:12.5px;color:var(--adm-primary);font-weight:700;">সাপ্তাহিক হিসাব (গত ৭ দিন)</div>
+            <div style="font-size:22px;font-weight:800;color:var(--adm-primary-dark);margin:4px 0;">${fmt((data.periods && data.periods.weekly ? data.periods.weekly.revenue : 0))}</div>
+            <div style="font-size:12.5px;color:var(--adm-muted);">অর্ডার: <strong>${data.periods && data.periods.weekly ? data.periods.weekly.orders : 0}</strong>টি • ডেলিভারি: ${fmt(data.periods && data.periods.weekly ? data.periods.weekly.shipping : 0)}</div>
+          </div>
+          <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:14px;">
+            <div style="font-size:12.5px;color:#B45309;font-weight:700;">মাসিক হিসাব (গত ৩০ দিন)</div>
+            <div style="font-size:22px;font-weight:800;color:#92400E;margin:4px 0;">${fmt((data.periods && data.periods.monthly ? data.periods.monthly.revenue : 0))}</div>
+            <div style="font-size:12.5px;color:var(--adm-muted);">অর্ডার: <strong>${data.periods && data.periods.monthly ? data.periods.monthly.orders : 0}</strong>টি • ছাড়: ${fmt(data.periods && data.periods.monthly ? data.periods.monthly.discount : 0)}</div>
+          </div>
+        </div>
+        ${data.daily_7 && data.daily_7.length ? `
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:90px;padding-top:10px;border-top:1px solid var(--adm-border);">
+            ${(() => {
+              const mx = Math.max(1, ...data.daily_7.map((d) => d.revenue));
+              return data.daily_7.map((d) => {
+                const h = Math.max(6, Math.round((d.revenue / mx) * 56));
+                return `<div style="text-align:center;" title="${d.label}: ${fmt(d.revenue)} (${d.orders}টি)">
+                  <div style="height:${h}px;background:linear-gradient(180deg,#15582D,#4ADE80);border-radius:6px 6px 0 0;margin:0 auto;max-width:34px;"></div>
+                  <div style="font-size:11px;color:var(--adm-muted);margin-top:4px;">${esc(d.label)}</div>
+                </div>`;
+              }).join('');
+            })()}
+          </div>
+        ` : ''}
+      </div>
+
       <div class="adm-grid-2">
         <div class="adm-panel" style="margin-bottom:0;">
           <div class="adm-panel-head"><h2>ক্যাটাগরি অনুযায়ী পণ্য</h2></div>
@@ -458,6 +495,43 @@
     const data = await api('/api/admin/coupons');
     const coupons = data.coupons || [];
     document.getElementById('admMainContent').innerHTML = `
+      <div class="adm-panel" style="margin-bottom:18px;">
+        <div class="adm-panel-head">
+          <h2>📅 সাপ্তাহিক ও মাসিক হিসাব (Weekly &amp; Monthly Accounts)</h2>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px;">
+          <div style="background:#F8FAFC;border:1px solid var(--adm-border);border-radius:12px;padding:14px;">
+            <div style="font-size:12.5px;color:var(--adm-muted);font-weight:700;">আজকের হিসাব (Today)</div>
+            <div style="font-size:22px;font-weight:800;color:var(--adm-primary);margin:4px 0;">${fmt((data.periods && data.periods.today ? data.periods.today.revenue : 0))}</div>
+            <div style="font-size:12.5px;color:var(--adm-muted);">অর্ডার: <strong>${data.periods && data.periods.today ? data.periods.today.orders : 0}</strong>টি • ছাড়: ${fmt(data.periods && data.periods.today ? data.periods.today.discount : 0)}</div>
+          </div>
+          <div style="background:#EFF7F2;border:1px solid #C6E3D0;border-radius:12px;padding:14px;">
+            <div style="font-size:12.5px;color:var(--adm-primary);font-weight:700;">সাপ্তাহিক হিসাব (গত ৭ দিন)</div>
+            <div style="font-size:22px;font-weight:800;color:var(--adm-primary-dark);margin:4px 0;">${fmt((data.periods && data.periods.weekly ? data.periods.weekly.revenue : 0))}</div>
+            <div style="font-size:12.5px;color:var(--adm-muted);">অর্ডার: <strong>${data.periods && data.periods.weekly ? data.periods.weekly.orders : 0}</strong>টি • ডেলিভারি: ${fmt(data.periods && data.periods.weekly ? data.periods.weekly.shipping : 0)}</div>
+          </div>
+          <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:14px;">
+            <div style="font-size:12.5px;color:#B45309;font-weight:700;">মাসিক হিসাব (গত ৩০ দিন)</div>
+            <div style="font-size:22px;font-weight:800;color:#92400E;margin:4px 0;">${fmt((data.periods && data.periods.monthly ? data.periods.monthly.revenue : 0))}</div>
+            <div style="font-size:12.5px;color:var(--adm-muted);">অর্ডার: <strong>${data.periods && data.periods.monthly ? data.periods.monthly.orders : 0}</strong>টি • ছাড়: ${fmt(data.periods && data.periods.monthly ? data.periods.monthly.discount : 0)}</div>
+          </div>
+        </div>
+        ${data.daily_7 && data.daily_7.length ? `
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:90px;padding-top:10px;border-top:1px solid var(--adm-border);">
+            ${(() => {
+              const mx = Math.max(1, ...data.daily_7.map((d) => d.revenue));
+              return data.daily_7.map((d) => {
+                const h = Math.max(6, Math.round((d.revenue / mx) * 56));
+                return `<div style="text-align:center;" title="${d.label}: ${fmt(d.revenue)} (${d.orders}টি)">
+                  <div style="height:${h}px;background:linear-gradient(180deg,#15582D,#4ADE80);border-radius:6px 6px 0 0;margin:0 auto;max-width:34px;"></div>
+                  <div style="font-size:11px;color:var(--adm-muted);margin-top:4px;">${esc(d.label)}</div>
+                </div>`;
+              }).join('');
+            })()}
+          </div>
+        ` : ''}
+      </div>
+
       <div class="adm-grid-2">
         <div class="adm-panel" style="margin-bottom:0;">
           <div class="adm-panel-head"><h2>সক্রিয় কুপনসমূহ (${coupons.length})</h2></div>
